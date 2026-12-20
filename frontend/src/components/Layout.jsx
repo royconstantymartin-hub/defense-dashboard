@@ -29,8 +29,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const navItems = [
-  { path: "/home", icon: Home, label: "Overview" },
-  { path: "/", icon: TrendingUp, label: "Markets" },
+  { path: "/", icon: Home, label: "Daily briefing" },
+  { path: "/home", icon: Rss, label: "News & catalysts" },
+  { path: "/markets", icon: TrendingUp, label: "Markets" },
   { path: "/announcements", icon: Activity, label: "Events" },
   { path: "/ma-activity", icon: Handshake, label: "M&A & investment" },
   { path: "/private-players", icon: Lock, label: "Companies" },
