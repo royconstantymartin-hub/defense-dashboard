@@ -553,7 +553,7 @@ def word_overlap_ratio(t1: str, t2: str) -> float:
 
 def cluster_articles(articles: List[Dict]) -> List[Dict]:
     """
-    Group articles that cover the same story into clusters (Jaccard ≥ 0.50 on
+    Group articles that cover the same story into clusters (Jaccard ≥ 0.60 on
     content words). For each cluster keep the article with the highest relevance
     score as the representative and annotate it with:
       - source_count  : number of distinct sources covering the story
@@ -564,6 +564,8 @@ def cluster_articles(articles: List[Dict]) -> List[Dict]:
     """
     seen_urls: set = set()
     clusters: List[List[Dict]] = []
+    inverted = {}
+    representatives = []
 
     for article in articles:
         url = article.get("url", "")
@@ -573,22 +575,29 @@ def cluster_articles(articles: List[Dict]) -> List[Dict]:
 
         title = article.get("title", "")
         matched: Optional[List[Dict]] = None
-        for cluster in clusters:
-            rep_title = cluster[0].get("title", "")
-            if word_overlap_ratio(title, rep_title) >= 0.60:
-                matched = cluster
+        words = _content_words(title)
+        candidates = set()
+        for word in words:
+            candidates.update(inverted.get(word, ()))
+        for index in sorted(candidates):
+            rep = representatives[index]
+            if len(words & rep) / len(words | rep) >= 0.60:
+                matched = clusters[index]
                 break
 
         if matched is not None:
             matched.append(article)
         else:
+            for word in words:
+                inverted.setdefault(word, []).append(len(clusters))
+            representatives.append(words)
             clusters.append([article])
 
     result: List[Dict] = []
     for cluster in clusters:
         best = max(cluster, key=lambda a: a.get("relevanceScore", 0))
         best = best.copy()
-        best["source_count"] = len(cluster)
+        best["source_count"] = len({a.get("source") for a in cluster if a.get("source")})
         best["covered_by"] = sorted({a.get("source", "") for a in cluster if a.get("source")})
         result.append(best)
 
@@ -742,7 +751,7 @@ def _enrich_images(articles: List[Dict]) -> None:
     targets = [(i, a["url"]) for i, a in enumerate(articles) if not a.get("image") and a.get("url")]
     if not targets:
         return
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=5) as pool:
         futures = {pool.submit(_fetch_og_image, url): idx for idx, url in targets}
         for future in as_completed(futures):
             idx = futures[future]
@@ -1279,22 +1288,7 @@ def _fetch_google_news(query: str, region: str = "global", max_items: int = 20) 
                 "companies":      detect_companies(title, summary),
             })
 
-        # Resolve Google redirect URLs → real publisher URLs (correct favicon + dedup)
-        if articles:
-            with ThreadPoolExecutor(max_workers=10) as pool:
-                url_futures = {
-                    pool.submit(_resolve_redirect, a["url"]): i
-                    for i, a in enumerate(articles)
-                }
-                for future in as_completed(url_futures):
-                    idx = url_futures[future]
-                    try:
-                        resolved = future.result()
-                        if resolved != articles[idx]["url"]:
-                            articles[idx]["url"] = resolved
-                    except Exception:
-                        pass
-
+        # Keep the canonical feed link; avoid one additional request per article.
         logger.info("[GNews:%s] Fetched %d articles", query[:45], len(articles))
     except Exception as exc:
         logger.error("[GNews:%s] Failed: %s", query[:45], exc)
@@ -1308,8 +1302,8 @@ def scrape_all_sources() -> List[Dict]:
     Scrape all configured sources in parallel and return raw article dicts.
     Never raises — failed sources are logged and skipped.
 
-    All RSS feeds and HTML scrapers run concurrently (up to 25 workers).
-    Google News RSS queries run in a second parallel batch (10 workers).
+    All RSS feeds and HTML scrapers run concurrently (up to 4 workers).
+    Google News RSS queries run in a second parallel batch (4 workers).
     This replaces the previous sequential loop which caused most sources to
     timeout or be skipped entirely, resulting in only a handful of articles.
     """
@@ -1337,7 +1331,7 @@ def scrape_all_sources() -> List[Dict]:
             return []
 
     # ── Phase 1: all RSS feeds + HTML scrapers in parallel ────────────────
-    with ThreadPoolExecutor(max_workers=25) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         rss_futures   = [pool.submit(_safe_rss, src) for src in RSS_SOURCES]
         html_futures  = [pool.submit(_safe_html, fn)  for fn  in HTML_SCRAPERS]
         for future in as_completed(rss_futures + html_futures):
@@ -1347,7 +1341,7 @@ def scrape_all_sources() -> List[Dict]:
                 logger.error("Phase-1 scraper future error: %s", exc)
 
     # ── Phase 2: Google News RSS queries in parallel ───────────────────────
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         gn_futures = [pool.submit(_safe_gnews, item) for item in _GOOGLE_NEWS_QUERIES]
         for future in as_completed(gn_futures):
             try:
@@ -1371,7 +1365,8 @@ def scrape_all_sources() -> List[Dict]:
 
     # Enrich articles that have no image with OG image from article page
     missing_before = sum(1 for a in all_articles if not a.get("image"))
-    _enrich_images(all_articles)
+    # Bound optional requests on the free worker.
+    _enrich_images(all_articles[:32])
     missing_after = sum(1 for a in all_articles if not a.get("image"))
     logger.info("OG image enrichment: %d/%d articles enriched", missing_before - missing_after, missing_before)
 
