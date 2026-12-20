@@ -16,7 +16,9 @@ if not os.environ.get("MONGO_URL"):
         + "@" + os.environ["MONGO_HOST"] + "/"
     )
 
-from server import app
+from server import app, db
+from collections import deque
+failures = deque(maxlen=150)
 
 password = os.environ["DASHBOARD_PASSWORD"].encode()
 if len(password) < 20:
@@ -31,10 +33,22 @@ def sign(expiry):
 async def private_access(request: Request, call_next):
     path = request.scope["path"]
     if path == "/health" and request.method == "GET":
+        try:
+            import asyncio
+            await asyncio.wait_for(db.command("ping"), 3)
+        except Exception:
+            return PlainTextResponse("Unavailable",status_code=503)
         return PlainTextResponse("ok")
     if path == "/_unlock" and request.method == "POST":
+        tick = time.monotonic()
+        while failures and failures[0] < tick - 60:
+            failures.popleft()
+        if len(failures) >= 15:
+            return PlainTextResponse("Réessaie dans une minute",status_code=429,headers={"Retry-After":"60"})
+        failures.append(tick)
         supplied = (await request.form()).get("password")
         if isinstance(supplied, str) and hmac.compare_digest(supplied.encode(), password):
+            failures.clear()
             expiry = int(time.time()) + ttl
             response = RedirectResponse("/", status_code=303)
             response.set_cookie(cookie, f"{expiry}.{sign(expiry)}", max_age=ttl,
@@ -44,7 +58,16 @@ async def private_access(request: Request, call_next):
     stamp, _, mac = request.cookies.get(cookie, "").partition(".")
     if (len(stamp) == 10 and stamp.isascii() and stamp.isdigit()
             and int(stamp) > time.time() and hmac.compare_digest(mac.encode(), sign(stamp).encode())):
+        clean = path.rstrip("/")
+        if request.method == "POST" and (clean in {"/api/seed-data","/api/admin/purge-untrusted-ma"} or clean.startswith("/api/ma-activities/seed-")):
+            return PlainTextResponse("Production data protected", status_code=403)
+        if path == "/_logout" and request.method=="POST":
+            response = RedirectResponse("/",status_code=303)
+            response.delete_cookie(cookie,secure=True,httponly=True,samesite="strict")
+            return response
         response = await call_next(request)
+        response.headers["X-Frame-Options"]="DENY"
+        response.headers["Referrer-Policy"]="no-referrer"
         response.headers["Cache-Control"] = "private, no-store"
         return response
     return HTMLResponse("""<!doctype html><html lang="fr"><meta charset="utf-8">
