@@ -708,7 +708,7 @@ function formatStatus(s) {
 function formatValue(dealValue, isDisclosed = true) {
   if (!isDisclosed) return "Undisclosed";
   if (!dealValue || dealValue === 0) return "—";
-  return dealValue >= 1000 ? `$${(dealValue / 1000).toFixed(1)}B` : `$${dealValue}M`;
+  return dealValue >= 1000 ? `$${Number((dealValue / 1000).toFixed(4))}B` : `$${dealValue}M`;
 }
 
 // Filter out scraper artifacts: sentence fragments captured instead of company names
@@ -1598,7 +1598,7 @@ function MACard({ activity, onOpenProfile }) {
                 {["strategic_investment", "minority_stake", "funding_round"].includes(activity.deal_type) ? "Amount Raised" : "Value"}
               </p>
               <p className="text-lg font-mono font-bold text-slate-900 leading-none">
-                {formatValue(activity.deal_value, activity.is_disclosed ?? true)}
+                {activity.reported_terms || formatValue(activity.deal_value, activity.is_disclosed ?? true)}
               </p>
               {activity.stake_percentage != null && (
                 <p className="text-[9px] text-emerald-600 font-mono font-semibold mt-0.5">{activity.stake_percentage}% stake</p>
@@ -1824,7 +1824,7 @@ function HistoricalRow({ activity, index, onOpenProfile }) {
         </td>
         <td className="px-4 py-3 text-sm font-mono font-semibold text-slate-900">
           <div>
-            {formatValue(activity.deal_value, activity.is_disclosed ?? true)}
+            {activity.reported_terms || formatValue(activity.deal_value, activity.is_disclosed ?? true)}
             {activity.stake_percentage != null && (
               <p className="text-[10px] text-slate-400 font-mono">{activity.stake_percentage}%</p>
             )}
@@ -1898,18 +1898,19 @@ function HistoricalRow({ activity, index, onOpenProfile }) {
 function exportCSV(data) {
   const headers = [
     "Date", "Acquirer", "Acquirer Country", "Target", "Target Country",
-    "Deal Value (M USD)", "Value Basis", "Is Disclosed", "Stake %", "Class", "Type", "Round",
+    "Deal Value (M USD)", "Reported terms", "Value Basis", "Is Disclosed", "Stake %", "Class", "Type", "Round",
     "Status", "Confidence", "Verification", "Source", "Description", "Rationale", "Source URL",
   ];
   const rows = data.map((a) => [
     format(new Date(a.announced_date), "yyyy-MM-dd"),
-    `"${a.acquirer}"`,
+    a.acquirer,
     a.acquirer_country || "",
-    `"${a.target}"`,
+    a.target,
     a.target_country || "",
     knownAmount(a) ? a.deal_value : "",
+    a.reported_terms||"",
     a.value_basis || "",                 // C1 — how to read the number
-    knownAmount(a),
+    knownAmount(a)||!!a.reported_terms,
     a.stake_percentage ?? "",
     a.deal_class || "",                  // C4 — ma | jv | vc
     a.deal_type,
@@ -1918,11 +1919,12 @@ function exportCSV(data) {
     a.confidence || "",                  // C1 — high | medium | low
     a.verification_status || "",         // auto | human_verified
     a.extraction_method || "",           // regex | llm | manual
-    `"${(a.description || "").replace(/"/g, "'")}"`,
-    `"${(a.rationale || "").replace(/"/g, "'")}"`,
+    a.description || "",
+    a.rationale || "",
     a.source_url || "",
   ]);
-  const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  const escapeCell=v=>{const x=String(v??"");return '"'+(/^\s*[=+@-]/.test(x)?"'":"")+x.replaceAll('"','""')+'"';};
+  const csv=[headers,...rows].map(r=>r.map(escapeCell).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv" });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement("a");
@@ -2671,7 +2673,7 @@ function TableRow({ activity, index, onOpenProfile, onSelectDeal }) {
 
       {/* Value */}
       <td className="px-3 py-2 text-sm font-mono font-semibold text-slate-900 whitespace-nowrap">
-        {formatValue(activity.deal_value, activity.is_disclosed ?? true)}
+        {activity.reported_terms || formatValue(activity.deal_value, activity.is_disclosed ?? true)}
         {activity.stake_percentage != null && (
           <span className="text-[10px] text-slate-400 ml-1">{activity.stake_percentage}%</span>
         )}
@@ -3174,7 +3176,7 @@ function DealDetailDrawer({ deal, onClose, onOpenProfile }) {
                 {["strategic_investment","minority_stake","funding_round"].includes(deal.deal_type) ? "Amount Raised" : "Value"}
               </p>
               <p className="text-2xl font-mono font-bold text-slate-900 leading-none">
-                {formatValue(deal.deal_value, knownAmount(deal))}
+                {deal.reported_terms || formatValue(deal.deal_value, knownAmount(deal))}
               </p>
               {deal.value_basis && deal.value_basis !== "undisclosed" && (
                 <p className="text-[10px] text-slate-400 mt-1">{VALUE_BASIS_LABEL[deal.value_basis]}</p>
@@ -3344,7 +3346,7 @@ function PipelineMiniCard({ activity, onSelectDeal }) {
       </div>
       {/* Value */}
       <p className="text-[11px] font-mono font-bold text-slate-800">
-        {formatValue(activity.deal_value, activity.is_disclosed ?? true)}
+        {activity.reported_terms || formatValue(activity.deal_value, activity.is_disclosed ?? true)}
       </p>
       {/* Date + type */}
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -3438,7 +3440,7 @@ function BookEntry({a,open}){
    {party("acquirer",roles.left)}
    {a.deal_type==="merger"?<ArrowLeftRight size={18} color="#6a85ac"/>:<ArrowRight size={18} color="#6a85ac"/>}
    {party("target",roles.right)}
-   <div className="db-money">{knownAmount(a)?<><b>{formatValue(a.deal_value)}</b><span className="db-note">{VALUE_BASIS_LABEL[a.value_basis]||"deal value"}</span></>:<span className="db-note">Undisclosed</span>}
+   <div className="db-money">{knownAmount(a)?<><b>{formatValue(a.deal_value)}</b><span className="db-note">{VALUE_BASIS_LABEL[a.value_basis]||"deal value"}</span></>:<span className="db-note">{a.reported_terms||"Undisclosed"}</span>}
     {a.stake_percentage>0&&<div className="db-note">{a.stake_percentage}% stake</div>}</div>
    <ChevronRight size={16} color="#6480a6"/>
   </button>
@@ -3457,13 +3459,75 @@ function BookStats({rows}){
  const series=Array.from({length:6},(_,i)=>{const q=last-5+i;return {label:"Q"+(1+q%4)+" ’"+String(Math.floor(q/4)).slice(-2),n:rows.filter(a=>quarter(a)===q).length}});
  const high=Math.max(...series.map(q=>q.n),1);
  return <section className="db-stats">
-  {[[rows.length,"Transactions"],[rows.filter(knownAmount).length,"With value"],[rows.filter(datedReview).length,"Dated reviews"]].map(([n,label])=><div key={label} className="db-stat"><strong>{n}</strong><small>{label}</small></div>)}
+  {[[rows.length,"Transactions"],[rows.filter(knownAmount).length,"USD values"],[rows.filter(datedReview).length,"Dated reviews"]].map(([n,label])=><div key={label} className="db-stat"><strong>{n}</strong><small>{label}</small></div>)}
   <div className="db-trend" aria-label="Announcements per quarter through latest result">{series.map(q=><div key={q.label}><b>{q.n}</b><i style={{height:Math.round(34*q.n/high)}}/>{q.label}</div>)}</div>
  </section>
 }
 
+function ReviewInbox({token,done}){
+ const [items,setItems]=useState(null), [message,setMessage]=useState(""), [busy,setBusy]=useState(false);
+ const url=API+"/admin/ma-intake",headers={Authorization:"Bearer "+token};
+ async function load(){
+  try{setItems((await axios.get(url,{headers})).data);setMessage("")}
+  catch{setMessage("Cannot load the review queue. Check your admin session.")}
+ }
+ async function decide(ev,row){
+  ev.preventDefault();
+  const values=Object.fromEntries(new FormData(ev.currentTarget));
+  const action=ev.nativeEvent.submitter.value;
+  if(action==="publish"&&!window.confirm("Publish this reviewed record to the public archive?"))return;
+  setBusy(true);
+  try{
+   await axios.post(url+"/"+row.key,{...values,action,amount:action==="publish"&&values.amount?Number(values.amount):null,checked:values.checked==="on"},{headers});
+   setItems(prev=>prev.filter(i=>i.key!==row.key));setMessage(action==="publish"?"Published.":"Dismissed.");done();
+  }catch(err){
+   const detail=err.response?.data?.detail;
+   setMessage(typeof detail==="string"?detail:"Decision not saved. Check the fields and reload the queue.");
+  }finally{setBusy(false)}
+ }
+ return <div className="my-3">
+  <button className="db-btn" onClick={()=>items?setItems(null):load()}>{items?"Close review queue":"Review leads"}</button>
+  {message&&<p role="status">{message}</p>}
+  {items&&<section className="mt-2 p-4 bg-white border rounded-xl">
+   <p className="db-note">Private queue · Latest 80 leads. Check the archive for duplicates and verify the original release. Dismiss equipment orders, partnerships and unconfirmed reports.</p>
+   {!items.length&&<p>Queue empty.</p>}
+   {items.map(row=><details key={row.key} className="border-b py-3">
+    <summary className="cursor-pointer font-semibold">{bookDate(row.published)} · {row.title}</summary>
+    <a target="_blank" rel="noreferrer" className="db-link" href={row.url}>{row.source} ↗</a>
+    <form onSubmit={ev=>decide(ev,row)}>
+     <div className="db-tools">
+      <input className="db-input" name="acquirer" placeholder="Buyer or investor" maxLength={80} required/>
+      <input className="db-input" name="target" placeholder="Target" maxLength={80} required/>
+      <label>Announcement <input className="db-input" name="date" type="date" required/></label>
+      <select className="db-input" name="kind" defaultValue={row.kind}>{["acquisition","asset_acquisition","merger","minority_stake","joint_venture","funding_round","ipo"].map(x=><option key={x}>{x}</option>)}</select>
+      <select className="db-input" name="status">{["announced","completed","cancelled","pending"].map(x=><option key={x}>{x}</option>)}</select>
+      <input type="number" step="any" min="0.000001" className="db-input" name="amount" placeholder="USD millions if known"/>
+      <select name="basis" className="db-input" defaultValue={row.kind==="funding_round"?"round_amount":"equity"}>{["equity","enterprise","round_amount"].map(x=><option key={x}>{x}</option>)}</select>
+     </div>
+     <input className="db-input w-full" type="url" name="source" placeholder="Direct primary source URL" required/>
+     <textarea className="db-input w-full my-2" name="reason" placeholder="Public summary or private dismissal reason" required minLength={5} maxLength={550}/>
+     <label><input type="checkbox" name="checked" required/> I verified the parties, status, date and terms against the release.</label>
+     <div className="db-tools"><button className="db-btn" type="submit" value="publish" disabled={busy}>Publish reviewed deal</button><button className="db-btn" type="submit" formNoValidate value="reject" disabled={busy}>Dismiss with reason</button></div>
+    </form>
+   </details>)}
+  </section>}
+ </div>
+}
+function IntakeStatus({info}){
+ if(!info)return null;
+ const last=info.finished&&new Date(info.finished);
+ const stale=!last||Date.now()-last.getTime()>12*3600000;
+ const label=({ok:"Last scan",failed:"Scan failed",degraded:"Archive only",running:"Scanning",interrupted:"Interrupted",waiting:"Awaiting first scan"})[info.status]||"Pending";
+ return <div className="db-line mt-3 bg-white border rounded-xl px-4 py-3">
+  <div className="db-tags"><span className={"db-tag "+(info.status==="ok"&&!stale?"completed":"")}>{label}</span>
+  <span className="db-note">{last?last.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""}{stale&&last?" · overdue":""}</span>
+  {info.rss_total!=null&&<span className="db-note">{info.rss_ok}/{info.rss_total} RSS feeds read · {info.scanned} headlines scanned · {info.inserted} new leads</span>}</div>
+  <span className="db-note">{info.pending} awaiting review · excluded from totals</span>
+ </div>
+}
+
 export default function MAActivity() {
-  const { token }                              = useAuth();
+  const { token,user }                              = useAuth();
   const [activities,     setActivities]        = useState([]);
   const [historical,     setHistorical]        = useState([]);
   const [loading,        setLoading]           = useState(true);
@@ -3480,7 +3544,7 @@ export default function MAActivity() {
   const [sortField,      setSortField]         = useState("announced_date");
   const [sortDir,        setSortDir]           = useState("desc");
   const [scraping,       setScraping]          = useState(false);
-  const [metaTotal,      setMetaTotal]         = useState(null);
+  const [intake, setIntake]         = useState(null);
   const [metaLastScraped, setMetaLastScraped]  = useState(null);
   const [selectedCountry, setSelectedCountry]  = useState("all");
   const [minValue,       setMinValue]          = useState(0);
@@ -3521,20 +3585,25 @@ export default function MAActivity() {
   const fetchMeta = async () => {
     try {
       const res = await axios.get(`${API}/ma-activities/meta`);
-      setMetaTotal(res.data.total);
+      setIntake(res.data.intake);
       setMetaLastScraped(res.data.last_scraped_at);
     } catch { /* silent */ }
   };
 
+  useEffect(()=>{
+    if(!intake||!["waiting","running"].includes(intake.status))return;
+    const t=setTimeout(fetchMeta,12000);
+    return ()=>clearTimeout(t);
+  },[intake]);
   const handleRefresh = async () => {
     if (!token || scraping) return;
     setScraping(true);
     try {
       await axios.post(`${API}/ma-activities/scrape`, {}, {
         headers: { Authorization: `Bearer ${token}` },
-        timeout: 60000,
+        timeout: 120000,
       });
-    } catch { /* silent */ } finally {
+    } catch { window.alert("Scan request failed. Check the latest scan before retrying."); } finally {
       await fetchRecent();
       await fetchMeta();
       setScraping(false);
@@ -3610,11 +3679,13 @@ export default function MAActivity() {
      <div className="db-note">{last?"Latest announcement in selection · "+last:"No dated announcement in selection"}{histLoading?" · Updating archive…":""}</div>
     </div>
     <div className="db-tags">
-     {token&&<button className="db-btn" disabled={scraping} onClick={handleRefresh}><RefreshCw size={15}/>Refresh</button>}
+     {token&&user?.role==="admin"&&<button className="db-btn" disabled={scraping} onClick={handleRefresh}><RefreshCw size={15}/>Refresh</button>}
      <button className="db-btn" disabled={!rows.length} onClick={()=>exportCSV(rows)}><Download size={15}/>Export CSV</button>
     </div>
    </div>
    {(error||historyError)&&<div className="p-3 bg-amber-50 text-amber-950" role="alert">{error} {historyError} <button className="db-link" onClick={()=>{fetchRecent();fetchHist()}}>Retry</button></div>}
+   <IntakeStatus info={intake}/>
+   {token&&user?.role==="admin"&&<ReviewInbox token={token} done={()=>{fetchMeta();fetchRecent({silent:true});fetchHist()}}/>}
    <div className="db-tabs" data-testid="deal-type-tabs">
     {BOOK_TABS.map(([id,label,group])=><button className="db-btn" key={id} aria-pressed={id===dealTypeTab} onClick={()=>{setDealTypeTab(id);setKind("all");setAnnex(false);setViewMode("table")}}>{label} <span>{subset(group).length}</span></button>)}
    </div>
@@ -3642,7 +3713,7 @@ export default function MAActivity() {
      {["investments","jv"].includes(dealTypeTab)&&<button className="db-btn" aria-pressed={annex} onClick={()=>setAnnex(!annex)}>{dealTypeTab==="jv"?"Programme directory":"By company"}</button>}
     </div>
    </div>
-   <p className="db-note mt-2">Selective coverage · Values in USD · A source link alone does not confirm a transaction.</p>
+   <p className="db-note mt-2">Selective coverage · USD sorting and thresholds · Other terms shown as reported · A source link alone does not confirm a transaction.</p>
    {annex&&dealTypeTab==="jv"?<><p className="db-note">Separate programme directory including reference entries outside the filtered totals.</p><JVProgramsView activities={rows}/></>:
     !rows.length?<div className="db-entry mt-4">{histLoading?"Loading history…":<>No deals in this selection. <button className="db-link" onClick={()=>{reset();setDealTypeTab("all")}}>Show all deals</button></>}</div>:
     annex?<InvestmentConsolidatedView deals={rows} onOpenProfile={setProfileName} onSelectDeal={setSelectedDeal}/>:
