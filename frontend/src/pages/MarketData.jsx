@@ -1,3 +1,4 @@
+import QualityPanel from "./QualityPanel";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
@@ -35,7 +36,7 @@ function capWeightedChange(playersList, liveData) {
   for (const p of playersList) {
     const live = liveData[p.ticker];
     if (!live) continue;
-    const change = live.week_change_percent ?? live.change_percent;
+    const change = live.week_change_percent;
     if (change == null || !Number.isFinite(change)) continue;
     plainSum += change;
     count++;
@@ -296,7 +297,7 @@ function StockChartModal({ player, liveData, onClose }) {
 
         <div className="px-6 pt-4 pb-2 flex items-end gap-4">
           <p className="text-3xl font-mono font-bold text-slate-900">
-            {displayPrice > 0 ? `$${displayPrice.toFixed(2)}` : "Private"}
+            {displayPrice > 0 ? `${displayPrice.toFixed(2)}${live?.price ? "" : " · archive"}` : "Private"}
           </p>
           {displayPrice > 0 && (
             <span className={`inline-flex items-center gap-1 font-mono text-sm px-2.5 py-1 rounded-full mb-1 ${
@@ -505,7 +506,7 @@ export default function MarketData() {
     const fetchPlayers = async () => {
       try {
         const response = await axios.get(`${API}/defense-players`);
-        const listed = response.data.filter(p => !isPrivate(p.ticker));
+        const listed = response.data.filter(p => p.is_public === true && !isPrivate(p.ticker));
         setPlayers(listed);
         setFilteredPlayers(listed);
       } catch (error) {
@@ -541,12 +542,9 @@ export default function MarketData() {
         console.error("Live price batch failed:", chunk[0], err);
       }
     }
-    if (anySuccess) {
-      // Merge over the previous snapshot so a partial refresh never blanks rows
-      // that were showing a live price a moment ago.
-      setLiveData((prev) => ({ ...prev, ...combined }));
-      setLastUpdated(new Date());
-    }
+    const fresh = Object.fromEntries(Object.entries(combined).filter(([,v])=>v && !v.archived));
+    setLiveData(fresh);
+    setLastUpdated(anySuccess && Object.keys(fresh).length ? new Date() : null);
     setLiveLoading(false);
   }, []);
 
@@ -740,7 +738,7 @@ export default function MarketData() {
   };
 
   // ── Derived totals ─────────────────────────────────────────────────────────
-  const totalMarketCap = filteredPlayers.reduce((sum, p) => sum + p.market_cap, 0);
+  const quotedCount = filteredPlayers.filter(p => liveData[p.ticker]?.price > 0).length;
   const totalRevenue = filteredPlayers.reduce((sum, p) => sum + p.revenue, 0);
   const totalEmployees = filteredPlayers.reduce((sum, p) => sum + p.employees, 0);
 
@@ -768,6 +766,8 @@ export default function MarketData() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div data-testid="market-data-page" className="space-y-6 animate-fade-in">
+      <QualityPanel />
+      <p className="text-xs text-slate-600">Explicitly listed profiles only. Capitalisations are historical estimates, including group values for some divisions. Missing quotes fall back to archived prices. Weekly baskets use historical weights.</p>
 
       {/* ── Header ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -781,7 +781,7 @@ export default function MarketData() {
           ) : (
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
           )}
-          <span>{lastUpdated ? `Live · Updated ${lastUpdated.toLocaleTimeString()}` : "Loading live prices…"}</span>
+          <span>{lastUpdated ? `Quotes fetched ${lastUpdated.toLocaleTimeString()}` : liveLoading ? "Checking quotes…" : "Archive only"}</span>
           <span className="text-slate-300">|</span>
           <Clock className="w-3.5 h-3.5" />
           <span>Refreshes every 5 min</span>
@@ -795,8 +795,8 @@ export default function MarketData() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-white border-slate-200 shadow-sm">
           <CardContent className="p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">TOTAL MARKET CAP</p>
-            <p className="text-2xl font-mono font-bold text-slate-900 mt-2">${totalMarketCap.toFixed(1)}B</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">QUOTES RECEIVED</p>
+            <p className="text-2xl font-mono font-bold text-slate-900 mt-2">{quotedCount} / {filteredPlayers.length}</p>
             <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3 h-3" /> Defense sector
             </p>
@@ -1307,7 +1307,7 @@ export default function MarketData() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-mono text-sm font-semibold text-slate-900">
-                      {priv ? "Private" : displayPrice > 0 ? `$${displayPrice.toFixed(2)}` : "—"}
+                      {priv ? "Private" : displayPrice > 0 ? `${displayPrice.toFixed(2)}${live?.price ? "" : " · archive"}` : "—"}
                     </p>
                     {priv ? (
                       <span className="text-[11px] text-slate-400">—</span>
@@ -1356,7 +1356,7 @@ export default function MarketData() {
                   <th className="text-left text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">Company</th>
                   <th className="text-left text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">Ticker</th>
                   <th className="text-right text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">Stock Price</th>
-                  <th className="text-right text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">Market Cap</th>
+                  <th className="text-right text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">Est. cap</th>
                   <th className="text-right text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">Revenue</th>
                   <th className="text-right text-xs font-semibold uppercase tracking-wider text-slate-500 p-4">
                     Change
@@ -1450,7 +1450,7 @@ export default function MarketData() {
                           <span className="font-mono text-sm text-slate-400">Private</span>
                         ) : (
                           <span className="font-mono text-sm font-medium text-slate-900">
-                            {displayPrice > 0 ? `$${displayPrice.toFixed(2)}` : "—"}
+                            {displayPrice > 0 ? `${displayPrice.toFixed(2)}${live?.price ? "" : " · archive"}` : "—"}
                             {priceChanged && <span className="ml-1 text-xs text-slate-500">live</span>}
                           </span>
                         )}
