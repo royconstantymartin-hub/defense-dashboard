@@ -210,7 +210,7 @@ function ArticleCard({ article }) {
 
 // ── Shortcut tiles ───────────────────────────────────────────────────────────
 const SHORTCUTS = [
-  { to: "/", icon: TrendingUp, label: "Market Activity", desc: "Live stock prices & leaders" },
+  { to: "/markets", icon: TrendingUp, label: "Market Activity", desc: "Closing prices & estimates" },
   { to: "/announcements", icon: Activity, label: "Announcements", desc: "Latest defense intel" },
   { to: "/ma-activity", icon: Handshake, label: "M&A Activity", desc: "Mergers & acquisitions" },
   { to: "/private-players", icon: Lock, label: "Defense Players", desc: "Companies we track" },
