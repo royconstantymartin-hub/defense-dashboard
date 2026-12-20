@@ -5,7 +5,7 @@ import "./desk.css";
 import {getLogoUrls} from "@/lib/companyLogos";
 
 const extraDomains = new Map(Object.entries({
-  Airbus:"airbus.com", RTX:"rtx.com", Exosens:"exosens.com", Bittium:"bittium.com",
+  Boeing:"boeing.com", Leidos:"leidos.com", Airbus:"airbus.com", RTX:"rtx.com", Exosens:"exosens.com", Bittium:"bittium.com",
   Parrot:"parrot.com", Avon:"avon-technologies.com", MilDef:"mildef.com",
   "Kongsberg Gruppen":"kongsberg.com", Serco:"serco.com", Oshkosh:"oshkoshcorp.com",
   Hensoldt:"hensoldt.net", Saab:"saab.com", Leonardo:"leonardo.com"
