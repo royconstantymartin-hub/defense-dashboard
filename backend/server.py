@@ -6,6 +6,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import quality
+import ma_intake
 import issuers
 import logging
 from pathlib import Path
@@ -130,6 +131,7 @@ class MAActivityCreate(BaseModel):
     sector: Optional[str] = None  # cyber, space, uas_drones, missiles_munitions, naval, land_systems, c2_electronics, aircraft, services_it, other
 
 class MAActivity(BaseModel):
+    reported_terms: Optional[str] = None
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     acquirer: str
@@ -557,7 +559,7 @@ async def get_ma_meta():
         sort=[("scraped_at", -1)],
     )
     last_scraped_at = latest.get("scraped_at") if latest else None
-    return {"total": total, "last_scraped_at": last_scraped_at}
+    return {"total":total,"last_scraped_at":last_scraped_at,"intake":await ma_intake.metrics(db)}
 
 @api_router.get("/ma-activities/historical", response_model=List[MAActivity])
 async def get_ma_historical(
@@ -624,8 +626,9 @@ async def delete_ma_activity(activity_id: str, current_user: dict = Depends(get_
 @api_router.post("/ma-activities/scrape")
 async def trigger_ma_scrape(current_user: dict = Depends(get_current_user)):
     """Manually trigger the M&A scraper job."""
-    result = await run_ma_scraper_job()
-    return result
+    if current_user.get("role")!="admin" or not await db.users.find_one({"id":current_user.get("sub"),"role":"admin"},{"_id":1}):
+        raise HTTPException(403,"Admin access required")
+    return await quality.refresh(db, _collect_ma, force=True, channel=ma_intake.CHANNEL)
 
 @api_router.post("/ma-activities/extract")
 async def extract_deal_from_source(request: Request, current_user: dict = Depends(get_current_user)):
@@ -2857,39 +2860,10 @@ async def _ingest_ma_signals(unique_signals: list, scraped_at: datetime) -> tupl
 
 
 async def run_ma_scraper_job() -> dict:
-    return await quality.refresh(db, _collect_ma, channel="ma")
+    return await quality.refresh(db, _collect_ma, channel=ma_intake.CHANNEL)
 
 async def _collect_ma() -> dict:
-    """Scrape defense M&A signals from RSS feeds, deduplicate, and upsert into MongoDB."""
-    from services.ma_scraper import scrape_ma_signals, deduplicate_ma_signals, set_company_registry
-
-    logger.info("M&A scraper job started")
-    try:
-        # Inject the live company registry so extraction recognises every
-        # company the app knows (400+), not just the hardcoded ~150.
-        set_company_registry(await _build_scraper_registry())
-
-        raw_signals = await asyncio.to_thread(scrape_ma_signals)
-        signals_found = len(raw_signals)
-
-        unique_signals = deduplicate_ma_signals(raw_signals)
-        duplicates_removed = signals_found - len(unique_signals)
-
-        scraped_at = datetime.now(timezone.utc)
-        saved, updated = await _ingest_ma_signals(unique_signals, scraped_at)
-
-        stats = {
-            "signals_found": signals_found,
-            "duplicates_removed": duplicates_removed,
-            "new_deals_saved": saved,
-            "deals_status_updated": updated,
-        }
-        logger.info("M&A scraper job complete: %s", stats)
-        return stats
-
-    except Exception as exc:
-        logger.error("M&A scraper job failed: %s", exc)
-        return {"error": str(exc)}
+    return await ma_intake.collect(db)
 
 # ============= COMPANY NEWS SCRAPER JOB =============
 
@@ -3030,6 +3004,7 @@ async def quality_report():
 async def desk():
     return await issuers.briefing(db)
 
+ma_intake.routes(api_router, db, get_current_user)
 app.include_router(api_router)
 
 app.add_middleware(
@@ -3667,9 +3642,10 @@ async def startup_event():
     scheduler.add_job(clear_breaking_intel_job,   "cron", hour=7,  minute=5, id="morning_breaking_intel_clear")
     scheduler.add_job(clear_breaking_intel_job,   "cron", hour=13, minute=5, id="midday_breaking_intel_clear")
     scheduler.add_job(clear_breaking_intel_job,   "cron", hour=19, minute=5, id="evening_breaking_intel_clear")
-    scheduler.add_job(run_ma_scraper_job,"cron", hour="1,7,13,19", minute=6, id="ma_scraper")
+    scheduler.add_job(run_ma_scraper_job,"cron", hour="1,7,13,19", minute=6, id="ma_scraper", misfire_grace_time=1800, coalesce=True)
+    scheduler.add_job(run_ma_scraper_job,"interval",minutes=30,id="ma_retry",coalesce=True)
     scheduler.add_job(run_ma_scraper_job,"date", id="catch_up_ma",
-                      run_date=datetime.now(timezone.utc)+timedelta(minutes=4), misfire_grace_time=300)
+                      run_date=datetime.now(timezone.utc)+timedelta(seconds=15), misfire_grace_time=300)
     scheduler.add_job(
         run_company_news_scraper_job,
         "interval",
