@@ -13,7 +13,7 @@ import quality
 
 log = logging.getLogger("transactions")
 CHANNEL = "ma_intake_v3"
-EXCLUDE = re.compile(r"\b(?:buys? (?:up to |more )?\d+|orders?|procurement|fighters?|helicopters?|missiles?|fighter jets?|armou?red vehicles?|warplanes?|frigates?|submarines?|shares of|stock market|pre-orders?|teams? (?:up )?with|partnership|contract award|weapons?|patrol vessels?|commande|commandes|livraison|buys? .{0,55}drones?\b)\b",re.I)
+EXCLUDE = re.compile(r"\b(?:buys? (?:up to |more )?\d+|acquires? (?:up to |more |[0-9]+ )|military aircraft|multi-mission aircraft|orders?|procurement|fighters?|helicopters?|missiles?|fighter jets?|armou?red vehicles?|warplanes?|frigates?|submarines?|shares of|stock market|pre-orders?|teams? (?:up )?with|partnership|contract award|weapons?|patrol vessels?|commande|commandes|livraison|buys? .{0,55}drones?\b)\b",re.I)
 PATTERNS = [
  ("funding_round",r"funding round|series [a-h] (?:funding|round|financing)|raises? (?:us)?[$€£]|levée de fonds|lève \d+"),
  ("merger",r"merger|merges? with|fusionne avec|fusion entre"),
