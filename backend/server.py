@@ -1152,7 +1152,7 @@ async def get_contracts(
 ):
     query = {}
     if status and status != "all":
-        query["status"] = status
+        query["status"] = "open" if status in ("expired","deadline_unknown") else status
     if authority_type and authority_type != "all":
         query["authority_type"] = authority_type
     if category and category != "all":
@@ -1813,7 +1813,7 @@ async def _collect_news() -> dict:
         raw_articles = await asyncio.to_thread(scrape_all_sources)
         articles_found = len(raw_articles)
 
-        unique_articles = cluster_articles(raw_articles)
+        unique_articles = await asyncio.to_thread(cluster_articles, raw_articles)
         duplicates_removed = articles_found - len(unique_articles)
 
         # Drop clearly off-topic articles — specialty sources pass freely,
@@ -1865,6 +1865,8 @@ async def _collect_news() -> dict:
                     "title":          article.get("title", ""),
                     "url":            article.get("url", ""),
                     "image":          article.get("image"),
+                    "realSource": article.get("realSource") or src,
+                    "sourceLogo": article.get("sourceLogo"),
                     "summary":        article.get("summary", ""),
                     "source":         src,
                     "publishedAt":    pub_at.isoformat() if isinstance(pub_at, datetime) else pub_at,
@@ -2839,6 +2841,8 @@ async def _ingest_ma_signals(unique_signals: list, scraped_at: datetime) -> tupl
                     # fields, but DO let the lifecycle status move FORWARD and
                     # journal the transition. This is what was missing in V1:
                     # an "announced" deal could never become "completed".
+                    if signal.get("extraction_method", "regex") == "regex":
+                        continue  # never change curated lifecycle from an unreviewed headline
                     advanced = _advance_status(existing, signal_status,
                                                signal.get("source_url"), scraped_at)
                     if advanced:
@@ -2852,6 +2856,9 @@ async def _ingest_ma_signals(unique_signals: list, scraped_at: datetime) -> tupl
 
 
 async def run_ma_scraper_job() -> dict:
+    return await quality.refresh(db, _collect_ma, channel="ma")
+
+async def _collect_ma() -> dict:
     """Scrape defense M&A signals from RSS feeds, deduplicate, and upsert into MongoDB."""
     from services.ma_scraper import scrape_ma_signals, deduplicate_ma_signals, set_company_registry
 
@@ -3655,7 +3662,9 @@ async def startup_event():
     scheduler.add_job(clear_breaking_intel_job,   "cron", hour=7,  minute=5, id="morning_breaking_intel_clear")
     scheduler.add_job(clear_breaking_intel_job,   "cron", hour=13, minute=5, id="midday_breaking_intel_clear")
     scheduler.add_job(clear_breaking_intel_job,   "cron", hour=19, minute=5, id="evening_breaking_intel_clear")
-    scheduler.add_job(run_ma_scraper_job,         "interval", hours=6,       id="ma_scraper")
+    scheduler.add_job(run_ma_scraper_job,"cron", hour="1,7,13,19", minute=6, id="ma_scraper")
+    scheduler.add_job(run_ma_scraper_job,"date", id="catch_up_ma",
+                      run_date=datetime.now(timezone.utc)+timedelta(minutes=4), misfire_grace_time=300)
     scheduler.add_job(
         run_company_news_scraper_job,
         "interval",
