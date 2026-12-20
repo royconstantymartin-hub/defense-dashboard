@@ -1,7 +1,7 @@
 name: Desk layout and interaction checks
 on:
   push:
-    branches: [v4-issuer-desk, v4-render-free]
+    branches: [v4-visual-polish, v4-issuer-desk, v4-render-free]
     paths: ['frontend/src/pages/desk*', 'checks/desk.py', '.github/workflows/desk.yml']
 permissions:
   contents: read
