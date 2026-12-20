@@ -1,4 +1,4 @@
-export function mountDesk(root,market){
+export function mountDesk(root,market,logos=()=>[]){
  let data,disposed=false,loading=false,error=false,lang='',term='',region='',sort='d5',limit=9,only=false;
  let stars=new Set();
  try{stars=new Set(JSON.parse(localStorage.getItem('di-symbols')||'[]'));}catch{}
@@ -28,18 +28,36 @@ export function mountDesk(root,market){
   const body=list.slice(0,market?100:6).map(r=>{
    const marked=stars.has(r.symbol),state=r.failed?'Last fetch failed':!r.asof?'Awaiting data':r.stale?'Stale':'';
    const usable=!r.failed&&!r.stale;
-   return '<tr><td><div class="issuer"><button class="star" data-k="star" data-v="'+e(r.symbol)+'" aria-label="Watch '+e(r.name)+'" aria-pressed="'+marked+'">'+(marked?'★':'☆')+'</button><div><a target="_blank" rel="noreferrer" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/"><b>'+e(r.name)+'</b></a><span class="meta">'+e(r.symbol)+'</span></div></div></td><td>'+num(r.price)+' '+e(r.ccy)+'<div class="meta">'+date(r.asof)+'</div>'+(state?'<div class="down">'+state+'</div>':'')+'</td><td>'+pct(usable?r.d1:null)+'</td><td>'+pct(usable?r.d5:null)+'</td><td class="wide">'+chart(r.series)+'</td>'+(market?'<td>'+(usable&&r.cap?num(r.cap/1e9,3)+' '+e(r.ccy):'—')+'</td><td>'+num(r.shares? r.shares/1e6:null,3)+'</td><td>'+date(r.sharesDate)+'</td>':'')+'</tr>';
+   return '<tr><td><div class="issuer"><button class="star" data-k="star" data-v="'+e(r.symbol)+'" aria-label="Watch '+e(r.name)+'" aria-pressed="'+marked+'">'+(marked?'★':'☆')+'</button>'+brand(r.name)+'<div><a target="_blank" rel="noreferrer" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/"><b>'+e(r.name)+'</b></a><span class="meta">'+e(r.symbol)+'</span></div></div></td><td>'+num(r.price)+' '+e(r.ccy)+'<div class="meta">'+date(r.asof)+'</div>'+(state?'<div class="down">'+state+'</div>':'')+'</td><td>'+pct(usable?r.d1:null)+'</td><td>'+pct(usable?r.d5:null)+'</td><td class="wide">'+chart(r.series)+'</td>'+(market?'<td>'+(usable&&r.cap?num(r.cap/1e9,3)+' '+e(r.ccy):'—')+'</td><td>'+num(r.shares? r.shares/1e6:null,3)+'</td><td>'+date(r.sharesDate)+'</td>':'')+'</tr>';
   }).join('');
   return '<div class="table prices '+(market?'full':'compact')+'"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+(body?'':'<p class="pad">No match. Choose All or star an issuer first.</p>');
  }
- const hideBroken=ev=>{if(ev.target.tagName==='IMG')ev.target.remove();};
+ const failedImages=new Set();
+ const sources=name=>logos(name).filter(u=>typeof u==='string' && /^(https:\/\/|\/static\/|data:image\/)/.test(u) && !failedImages.has(u));
+ function brand(name){
+  const label=String(name||'').trim();
+  if(!label)return '';
+  const initials=label.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase();
+  const url=sources(label)[0];
+  return '<span class="brand" aria-hidden="true">'+e(initials)+(url?'<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-brand="'+e(label)+'" src="'+e(url)+'">':'')+'</span>';
+ }
+ const hideBroken=ev=>{
+  const img=ev.target;
+  if(img.tagName!=='IMG')return;
+  if(img.dataset.brand){
+   failedImages.add(img.getAttribute('src'));
+   const next=sources(img.dataset.brand)[0];
+   if(next){img.src=next;return;}
+  }
+  img.remove();
+ };
  root.addEventListener('error',hideBroken,true);
  function strip(valid){
   const first=['HO.PA','AIR.PA','SAF.PA','RHM.DE'];
   const rank=r=>stars.has(r.symbol)?-1:first.includes(r.symbol)?first.indexOf(r.symbol):10;
   const picks=valid.filter(r=>Number.isFinite(r.price)).sort((a,b)=>rank(a)-rank(b)).slice(0,4);
   if(!picks.length)return '';
-  return '<div class="quotes">'+picks.map(r=>'<a class="quote" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/" target="_blank" rel="noreferrer"><div class="bar"><strong>'+e(r.name)+'</strong><small>'+e(r.symbol)+'</small></div><div class="bar"><span class="closeprice">'+num(r.price)+' <small>'+e(r.ccy)+'</small></span>'+chart(r.series?.slice(-6))+'</div><div class="bar meta"><span>'+pct(r.d5)+' · 5D</span>'+date(r.asof)+'</div></a>').join('')+'</div>';
+  return '<div class="quotes">'+picks.map(r=>'<a class="quote" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/" target="_blank" rel="noreferrer"><div class="identity">'+brand(r.name)+'<span><strong>'+e(r.name)+'</strong><small>'+e(r.symbol)+'</small></span></div><div class="bar"><span class="closeprice">'+num(r.price)+' <small>'+e(r.ccy)+'</small></span>'+chart(r.series?.slice(-6))+'</div><div class="bar meta"><span>'+pct(r.d5)+' · 5D</span>'+date(r.asof)+'</div></a>').join('')+'</div>';
  }
  function articles(){
   const seen=new Set(),matches=data.news.filter(n=>{
@@ -63,7 +81,7 @@ export function mountDesk(root,market){
     (!news.length||Date.now()-Date.parse(news[0].publishedAt)>86400000?'<div class="alert">No publication in the last 24 hours. Check source coverage.</div>':'')+
     strip(valid)+'<div class="coverage">'+card('News · 24h',news.filter(n=>Date.now()-Date.parse(n.publishedAt)<86400000).length,'Within latest '+news.length+' entries')+card('Publishers',new Set(news.map(n=>n.source)).size,'Seven-day sample')+card('Recent quotes',valid.length+' / '+data.rows.length,'Dated within five days')+card('Est. market caps',valid.filter(r=>r.cap).length,'With dated share counts')+'</div>'+
     (market?table+'<details open class="panel pad space"><summary>How to read these numbers</summary><p class="foot">Unadjusted daily close before today (UTC). Changes compare one and five trading intervals. GBp is converted to GBP. Market cap is a single-class estimate: close × latest reported shares outstanding, no more than 120 days old. Missing or conflicting counts, stale prices and selected multi-class issuers show no estimate. Group values include civilian activities. No cross-currency total. Click any issuer to check its source.</p><a href="/explore">Explore historical company profiles →</a></details>':
-    '<div class="grid"><section class="panel"><div class="pad"><div class="bar"><h2>News wire</h2>'+search+'</div><div class="flex space">'+['','en','fr'].map(v=>button('lang',v,v.toUpperCase()||'All',v===lang)).join('')+'<span class="meta">Latest '+news.length+' · 7 days</span></div></div><div id="di-news">'+articles()+'</div></section><div class="stack">'+table+'<section class="panel"><div class="bar pad"><h2>Reported transactions</h2><a href="/ma-activity">Archive →</a></div>'+(!data.deals.length?'<p class="pad meta">No transactions to display.</p>':'')+data.deals.map(d=>'<a class="item" target="_blank" rel="noreferrer" href="'+href(d.source_url)+'"><small>'+e(d.deal_class)+' · '+date(d.announced_date)+'</small><p><b>'+e(d.acquirer)+' / '+e(d.target)+' ↗</b></p><span class="meta">'+(d.last_verified_at?'Review dated '+date(d.last_verified_at):'Review undated · verify source')+'</span></a>').join('')+'</section></div></div>');
+    '<div class="grid"><section class="panel"><div class="pad"><div class="bar"><h2>News wire</h2>'+search+'</div><div class="flex space">'+['','en','fr'].map(v=>button('lang',v,v.toUpperCase()||'All',v===lang)).join('')+'<span class="meta">Latest '+news.length+' · 7 days</span></div></div><div id="di-news">'+articles()+'</div></section><div class="stack">'+table+'<section class="panel"><div class="bar pad"><h2>Reported transactions</h2><a href="/ma-activity">Archive →</a></div>'+(!data.deals.length?'<p class="pad meta">No transactions to display.</p>':'')+data.deals.map(d=>'<a class="item" target="_blank" rel="noreferrer" href="'+href(d.source_url)+'"><small>'+e(d.deal_class)+' · '+date(d.announced_date)+'</small><p class="dealLine">'+brand(d.acquirer)+'<b>'+e(d.acquirer)+' / '+e(d.target)+' ↗</b>'+brand(d.target)+'</p><span class="meta">'+(d.last_verified_at?'Review dated '+date(d.last_verified_at):'Review undated · verify source')+'</span></a>').join('')+'</section></div></div>');
  }
  async function refresh(){
   if(loading)return;
