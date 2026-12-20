@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import quality
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
@@ -531,7 +532,7 @@ async def get_ma_activities(
     # Records preserved for an analyst review are intentionally withheld from
     # the public intelligence stream. They are not deleted: an admin can still
     # inspect, correct and publish them later.
-    query: dict = {"review_status": {"$ne": "needs_review"}}
+    query: dict = quality.visible()
     if status:
         query["status"] = status
     if deal_class:
@@ -543,12 +544,12 @@ async def get_ma_activities(
     for a in activities:
         if isinstance(a['announced_date'], str):
             a['announced_date'] = datetime.fromisoformat(a['announced_date'])
-    return activities
+    return [quality.deal_view(a) for a in activities]
 
 @api_router.get("/ma-activities/meta")
 async def get_ma_meta():
     """Return total deal count and last scrape timestamp."""
-    total = await db.ma_activities.count_documents({})
+    total = await db.ma_activities.count_documents(quality.visible())
     latest = await db.ma_activities.find_one(
         {"scraped_at": {"$exists": True}},
         {"_id": 0, "scraped_at": 1},
@@ -567,7 +568,7 @@ async def get_ma_historical(
     offset: int = 0,
 ):
     """Return M&A activities for the historical table view, with pagination."""
-    query: dict = {"review_status": {"$ne": "needs_review"}}
+    query: dict = quality.visible()
     if acquirer:
         query["acquirer"] = {"$regex": acquirer, "$options": "i"}
     if deal_type:
@@ -582,7 +583,7 @@ async def get_ma_historical(
     for a in activities:
         if isinstance(a['announced_date'], str):
             a['announced_date'] = datetime.fromisoformat(a['announced_date'])
-    return activities
+    return [quality.deal_view(a) for a in activities]
 
 def is_specific_article_url(url: str) -> bool:
     """Return True if the URL appears to point to a specific article/press-release (not just a homepage)."""
@@ -985,7 +986,7 @@ async def get_stock_prices(tickers: str = ""):
         result[t] = {
             "price": data["price"],
             "change_percent": data["change_percent"],
-            "week_change_percent": data.get("week_change_percent", data["change_percent"]),
+            "week_change_percent": data.get("week_change_percent"),
             "prev_close": data.get("prev_close", data["price"]),
             "open_price": data.get("open_price"),
             "change_since_open": data.get("change_since_open"),
@@ -998,7 +999,7 @@ async def get_stock_prices(tickers: str = ""):
             change = p.get("change_percent", 0)
             if price > 0:
                 result[t] = {
-                    "price": price,
+                    "price": price, "archived": True,
                     "change_percent": change,
                     "prev_close": round(price / (1 + change / 100), 2) if change else price,
                 }
@@ -1009,7 +1010,7 @@ async def get_stock_prices(tickers: str = ""):
             change = p.get("change_percent", 0)
             if price > 0:
                 result[t] = {
-                    "price": price,
+                    "price": price, "archived": True,
                     "change_percent": change,
                     "prev_close": round(price / (1 + change / 100), 2) if change else price,
                 }
@@ -1052,13 +1053,13 @@ async def get_company_profile(name: str):
             {"target":   {"$regex": v_esc, "$options": "i"}},
         ]
     ma = await db.ma_activities.find(
-        {"$or": ma_or_clauses}, {"_id": 0}
+        {"$and":[quality.visible(),{"$or": ma_or_clauses}]}, {"_id": 0}
     ).sort("announced_date", -1).limit(10).to_list(10)
     for a in ma:
         if isinstance(a.get("announced_date"), str):
             a["announced_date"] = datetime.fromisoformat(a["announced_date"])
 
-    return {"profile": player, "ma_activities": ma}
+    return {"profile": player, "ma_activities": [quality.deal_view(d) for d in ma]}
 
 # ============= EXPENDITURES ROUTES =============
 
@@ -1160,9 +1161,10 @@ async def get_contracts(
         query["authority_country"] = authority_country
     contracts = await db.contracts.find(query, {"_id": 0}).sort("publication_date", -1).to_list(500)
     for c in contracts:
+        c["status"] = quality.contract_state(c)
         if isinstance(c.get("created_at"), str):
             c["created_at"] = datetime.fromisoformat(c["created_at"])
-    return contracts
+    return [c for c in contracts if status in (None,"all",c["status"])]
 
 @api_router.post("/contracts", response_model=Contract)
 async def create_contract(data: ContractCreate, current_user: dict = Depends(get_current_user)):
@@ -1264,7 +1266,7 @@ async def get_country_profile(country_name: str):
             "id":           c.get("id", ""),
             "title":        c.get("title", ""),
             "category":     c.get("category", ""),
-            "status":       c.get("status", ""),
+            "status":       quality.contract_state(c),
             "amount_min":   c.get("amount_min"),
             "amount_max":   c.get("amount_max"),
             "awarded_to":   c.get("awarded_to", ""),
@@ -1358,14 +1360,11 @@ async def get_country_profile(country_name: str):
 async def get_dashboard_stats():
     players_count = await db.defense_players.count_documents({})
     announcements_count = await db.announcements.count_documents({})
-    ma_count = await db.ma_activities.count_documents({})
+    ma_count = await db.ma_activities.count_documents(quality.visible())
     products_count = await db.products.count_documents({})
     
-    # Get total market cap
-    pipeline = [{"$group": {"_id": None, "total": {"$sum": "$market_cap"}}}]
-    market_cap_result = await db.defense_players.aggregate(pipeline).to_list(1)
-    total_market_cap = market_cap_result[0]['total'] if market_cap_result else 0
-    
+    # No issuer-level consolidation yet. Do not mix private and listed values.
+    total_market_cap = None
     # Get total expenditure for latest year
     expenditure_pipeline = [
         {"$group": {"_id": "$year", "total": {"$sum": "$expenditure"}}},
@@ -1755,6 +1754,9 @@ async def reindex_company_tags(current_user: dict = Depends(get_current_user)):
 # ============= NEWS SCRAPER JOB =============
 
 async def run_news_scraper_job() -> dict:
+    return await quality.refresh(db, _collect_news)
+
+async def _collect_news() -> dict:
     """Run the scraper pipeline, deduplicate, and upsert results into MongoDB."""
     from services.news_scraper import scrape_all_sources, cluster_articles, detect_zone
 
@@ -1848,7 +1850,8 @@ async def run_news_scraper_job() -> dict:
         unique_articles = _capped
 
         scraped_at = datetime.now(timezone.utc)
-        saved = 0
+        saved = inserted = 0
+        accepted_sources = {}
         for article in unique_articles:
             try:
                 pub_at = article.get("publishedAt", scraped_at)
@@ -1876,20 +1879,30 @@ async def run_news_scraper_job() -> dict:
                     "companies":      article.get("companies", []),
                 }
                 pub_at_value = doc.pop("publishedAt")
-                await db.news_articles.update_one(
+                if not doc["url"].startswith(("https://","http://")) or not doc["title"].strip():
+                    continue
+                stamp = datetime.fromisoformat(pub_at_value.replace("Z","+00:00"))
+                if not stamp.tzinfo:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                if stamp.year < 1990 or stamp > scraped_at + timedelta(minutes=10):
+                    continue
+                pub_at_value = stamp.astimezone(timezone.utc).isoformat()
+                result = await db.news_articles.update_one(
                     {"url": doc["url"]},
                     {
-                        "$set": doc,
-                        "$min": {"publishedAt": pub_at_value},
+                        "$setOnInsert": {**doc, "publishedAt":pub_at_value},
                     },
                     upsert=True,
                 )
                 saved += 1
+                inserted += int(result.upserted_id is not None)
+                accepted_sources[src] = accepted_sources.get(src,0)+1
             except Exception as exc:
                 logger.error("Error saving article '%s': %s", article.get("title", ""), exc)
 
         stats = {
-            "sources_attempted":  len(_SPECIALTY_SOURCES) + 3,  # specialty + mainstream
+            "accepted_sources": accepted_sources,
+            "inserted": inserted,
             "articles_found":     articles_found,
             "duplicates_removed": duplicates_removed,
             "articles_saved":     saved,
@@ -2141,13 +2154,7 @@ async def get_news(
         query, {"_id": 0}
     ).sort([("relevanceScore", -1), ("publishedAt", -1)]).limit(pool_size).to_list(pool_size)
 
-    if not pool and offset == 0:
-        # Fallback: ignore time window but keep lang/region filters
-        fb_query = _build_news_query(language, region, "1970-01-01T00:00:00+00:00")
-        pool = await db.news_articles.find(
-            fb_query, {"_id": 0}
-        ).sort([("relevanceScore", -1), ("publishedAt", -1)]).limit(pool_size).to_list(pool_size)
-
+    # Keep explicit date windows strict. Archives are available via hours=0.
     # Collapse near-duplicate stories, then slice the requested page.
     deduped = _dedupe_near_duplicates(pool)
     page = deduped[offset:offset + limit]
@@ -2368,7 +2375,7 @@ async def get_ai_summary(data: AISummaryIn, current_user: dict = Depends(get_cur
 @api_router.post("/admin/scrape-news")
 async def trigger_scrape(current_user: dict = Depends(get_current_user)):
     """Manually trigger the news scraper (requires authentication)."""
-    stats = await run_news_scraper_job()
+    stats = await quality.refresh(db, _collect_news, force=True)
     return {"status": "ok", **stats}
 
 
@@ -3007,6 +3014,10 @@ async def health():
     return {"status": "ok"}
 
 # Include the router in the main app
+@api_router.get("/quality")
+async def quality_report():
+    return await quality.report(db)
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -3635,14 +3646,6 @@ async def startup_event():
     except Exception as exc:
         logger.warning("Index creation warning: %s", exc)
 
-    # One-time data migration: remove legacy Nexter Systems (superseded by KNDS)
-    try:
-        result = await db.defense_players.delete_one({"name": "Nexter Systems"})
-        if result.deleted_count:
-            logger.info("Migration: removed legacy 'Nexter Systems' company (replaced by KNDS)")
-    except Exception as exc:
-        logger.warning("Migration cleanup warning: %s", exc)
-
     # News scraper: 4× per day (every 6 hours) — 01:00, 07:00, 13:00, 19:00 UTC
     scheduler.add_job(run_news_scraper_job,       "cron", hour=1,  minute=0, id="night_news_scraper")
     scheduler.add_job(run_news_scraper_job,       "cron", hour=7,  minute=0, id="morning_news_scraper")
@@ -3664,34 +3667,10 @@ async def startup_event():
     scheduler.start()
     logger.info("Schedulers started — news at 01:00/07:00/13:00/19:00 UTC, Breaking Intel clear +5 min, M&A every 6 h, company news every 6 h (first run +10 min)")
 
-    # Kick off a background scrape so articles appear immediately on first deploy
-    asyncio.create_task(_initial_scrape_if_empty())
-    # Apply company profile enrichments (founded_year, headquarters, website, …)
-    asyncio.create_task(_apply_company_enrichments())
-    # Apply image URLs to products that are missing them
-    asyncio.create_task(_apply_product_images())
-    # Always start with a fresh stock cache so stale values never survive restarts
     invalidate_stock_cache()
-    logger.info("Stock price cache cleared on startup")
-
-    # M&A data pipeline — MUST run sequentially. When these ran as concurrent
-    # tasks the enrichment upsert raced the V2 cleanup and (with the old
-    # None-clobber) erased its backfill, so coverage never converged.
-    async def _ma_startup_pipeline():
-        await _auto_seed()
-        await _migrate_ma_enrichments()
-        await _purge_scraper_junk()
-        stats = await _startup_ma_v2_cleanup()
-        logger.info("MA startup pipeline complete: %s", stats)
-        # Scrape immediately — the 6h interval job only fires 6h after boot,
-        # which left every fresh deploy without new deals for hours.
-        try:
-            await run_ma_scraper_job()
-        except Exception as exc:
-            logger.warning("Startup M&A scrape failed: %s", exc)
-    asyncio.create_task(_ma_startup_pipeline())
-    # Back-fill realSource / sourceLogo on old Google News articles (runs once)
-    asyncio.create_task(_migrate_google_news_sources())
+    scheduler.add_job(run_news_scraper_job, "date", id="catch_up_news",
+                      run_date=datetime.now(timezone.utc)+timedelta(seconds=5),
+                      misfire_grace_time=300)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
