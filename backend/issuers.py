@@ -100,7 +100,11 @@ async def briefing(db):
         rows.append(dict(item,symbol=t,name=name,ccy=ccy,stale=stale))
     now=utc()
     recent={"publishedAt":{"$gte":(now-timedelta(days=7)).isoformat(),"$lte":now.isoformat()}}
-    news=await db.news_articles.find(recent,{"_id":0,"title":1,"url":1,"source":1,"publishedAt":1,"language":1,"category":1}).sort("publishedAt",-1).limit(300).to_list(300)
+    news=await db.news_articles.find(recent,{"_id":0,"title":1,"image":1,"url":1,"source":1,"publishedAt":1,"language":1,"category":1}).sort("publishedAt",-1).limit(300).to_list(300)
+    for article in news:
+        image=article.get("image")
+        if not isinstance(image,str) or len(image)>2048 or not image.startswith("https://"):
+            article.pop("image",None)
     deal_query=quality.visible()
     deal_query["announced_date"]={"$lte":now.isoformat()}
     deals=await db.ma_activities.find(deal_query,{"_id":0,"announced_date":1,"acquirer":1,"target":1,"deal_class":1,"source_url":1,"last_verified_at":1}).sort("announced_date",-1).limit(6).to_list(6)
