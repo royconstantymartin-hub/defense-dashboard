@@ -4,6 +4,18 @@ import os
 import time
 from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
+from urllib.parse import quote
+
+# Support a password pasted directly from Atlas, including reserved characters.
+if not os.environ.get("MONGO_URL"):
+    if not os.environ.get("MONGO_PASSWORD"):
+        raise RuntimeError("Set MONGO_PASSWORD or MONGO_URL in the service environment")
+    os.environ["MONGO_URL"] = (
+        "mongodb+srv://" + quote(os.environ["MONGO_USER"], safe="")
+        + ":" + quote(os.environ["MONGO_PASSWORD"], safe="")
+        + "@" + os.environ["MONGO_HOST"] + "/"
+    )
+
 from server import app
 
 password = os.environ["DASHBOARD_PASSWORD"].encode()
