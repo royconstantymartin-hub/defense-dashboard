@@ -30,12 +30,12 @@ def deal_view(row):
         row.update(verification_status="legacy_unverified", confidence="low")
     return row
 
-async def refresh(db, scrape, force=False):
+async def refresh(db, scrape, force=False, channel="news_v2"):
     # Atomic lease survives worker restarts. A duplicate _id means another
     # run owns the lease, or the latest successful batch is recent.
     start=now()
     key=str(uuid.uuid4())
-    query={"_id":"news","$or":[{"until":{"$lte":start}},{"until":{"$exists":False}}]}
+    query={"_id":channel,"$or":[{"until":{"$lte":start}},{"until":{"$exists":False}}]}
     if not force:
         query["next"]={"$not":{"$gt":start}}
     try:
@@ -48,20 +48,23 @@ async def refresh(db, scrape, force=False):
     try:
         result=await asyncio.wait_for(scrape(),timeout=900)
         state="ok" if result.get("articles_saved") else "empty"
+        if channel=="ma":
+            state="ok" if result.get("signals_found") else "empty"
+            result={k:v for k,v in result.items() if isinstance(v,int)}
     except Exception as exc:
         log.warning("News refresh failed (%s)",type(exc).__name__)
         state="failed"
     end=now()
     update={"status":state,"finished":end,"until":end,"stats":result,
-            "next":end+(timedelta(hours=6) if state=="ok" else timedelta(minutes=30))}
+            "next":(start+timedelta(hours=5,minutes=15) if state=="ok" else end+timedelta(minutes=30))}
     if state=="ok":
         update["success"]=end
-    await db.feed_state.update_one({"_id":"news","token":key},{"$set":update})
-    log.info("Feed status %s; saved %s",state,result.get("articles_saved",0))
+    await db.feed_state.update_one({"_id":channel,"token":key},{"$set":update})
+    log.info("%s status %s; inserted %s",channel,state,result.get("inserted",result.get("new_deals_saved",0)))
     return dict(result,status=state)
 
 async def report(db):
-    state=await db.feed_state.find_one({"_id":"news"},{"_id":0,"token":0,"next":0}) or {}
+    state=await db.feed_state.find_one({"_id":"news_v2"},{"_id":0,"token":0,"next":0}) or {}
     if state.get("status")=="running" and state["until"].timestamp()<now().timestamp():
         state["status"]="interrupted"
     last=await db.news_articles.find_one({},{"publishedAt":1},sort=[("publishedAt",-1)])
