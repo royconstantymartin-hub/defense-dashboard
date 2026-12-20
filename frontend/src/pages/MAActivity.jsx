@@ -1,3 +1,4 @@
+import "./dealbook.css";
 import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -1906,9 +1907,9 @@ function exportCSV(data) {
     a.acquirer_country || "",
     `"${a.target}"`,
     a.target_country || "",
-    a.deal_value || 0,
+    knownAmount(a) ? a.deal_value : "",
     a.value_basis || "",                 // C1 — how to read the number
-    a.is_disclosed ?? true,
+    knownAmount(a),
     a.stake_percentage ?? "",
     a.deal_class || "",                  // C4 — ma | jv | vc
     a.deal_type,
@@ -3173,7 +3174,7 @@ function DealDetailDrawer({ deal, onClose, onOpenProfile }) {
                 {["strategic_investment","minority_stake","funding_round"].includes(deal.deal_type) ? "Amount Raised" : "Value"}
               </p>
               <p className="text-2xl font-mono font-bold text-slate-900 leading-none">
-                {formatValue(deal.deal_value, deal.is_disclosed ?? true)}
+                {formatValue(deal.deal_value, knownAmount(deal))}
               </p>
               {deal.value_basis && deal.value_basis !== "undisclosed" && (
                 <p className="text-[10px] text-slate-400 mt-1">{VALUE_BASIS_LABEL[deal.value_basis]}</p>
@@ -3201,7 +3202,7 @@ function DealDetailDrawer({ deal, onClose, onOpenProfile }) {
             <div>
                 <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-400 mb-1.5">Evidence</p>
               <TooltipProvider>
-                <ConfidencePill confidence={deal.confidence} />
+                {datedReview(deal) ? <span>Reviewed {bookDate(deal.last_verified_at)}</span> : <span>No dated review</span>}
               </TooltipProvider>
             </div>
 
@@ -3364,7 +3365,7 @@ function PipelineMiniCard({ activity, onSelectDeal }) {
 }
 
 function DealPipelineView({ deals, onSelectDeal }) {
-  const columns = PIPELINE_COLUMNS.map(col => ({
+  const columns = [...new Set(deals.map(d=>d.status))].map(status=>PIPELINE_COLUMNS.find(c=>c.status===status)||{status,label:formatStatus(status)}).sort((a,b)=>PIPELINE_COLUMNS.indexOf(a)-PIPELINE_COLUMNS.indexOf(b)).map(col => ({
     ...col,
     deals: deals.filter(a => a.status === col.status),
   }));
@@ -3401,16 +3402,75 @@ function DealPipelineView({ deals, onSelectDeal }) {
 
 // ── Main page ──────────────────────────────────────────────────────────────
 
+const BOOK_TABS = [
+ ["ma","M&A",["acquisition","asset_acquisition","merger"]],
+ ["investments","Funding & stakes",["funding_round","strategic_investment","investment","minority_stake"]],
+ ["jv","Joint ventures",["joint_venture"]],
+ ["ipo","IPOs",["ipo"]],
+ ["all","All deals",null]
+];
+function datedReview(a){
+ return Boolean(a.last_verified_at && Number.isFinite(Date.parse(a.last_verified_at)) && ["human_verified","primary_source_reviewed"].includes(a.verification_status));
+}
+function knownAmount(a){
+ return a.is_disclosed!==false && a.value_basis!=="undisclosed" && Number.isFinite(a.deal_value) && a.deal_value>0;
+}
+function bookDate(d){
+ return new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+}
+function sectorName(s){return SECTOR_OPTIONS.find(o=>o.value===s)?.label || s?.replaceAll("_"," ");}
+function srcHost(url){try{return new URL(url).hostname.replace(/^www\./,"");}catch{return "";}}
+function BookEntry({a,open}){
+ const roles=getDealLabels(a.deal_type);
+ const party=(side,role)=>{
+  const code=a[side+"_country"];
+  return <div className="db-party">
+   <CompanyLogo activity={a} side={side}/>
+   <div><span className="db-note">{role.toLowerCase()} {code && <>· {COUNTRY_LABEL[code]||code}</>}</span><strong>{a[side]}</strong></div>
+  </div>;
+ };
+ return <article className="db-entry">
+  <div className="db-line">
+   <div className="db-tags"><time className="db-label">{bookDate(a.announced_date)}</time><span className="db-tag">{a.deal_type==="ipo"?"IPO":formatStatus(a.deal_type).replaceAll("_"," ")}</span>{a.sector&&<span className="db-note">{sectorName(a.sector)}</span>}</div>
+   <span className={"db-tag "+a.status}>{formatStatus(a.status)}</span>
+  </div>
+  <button className="db-main" onClick={()=>open(a)} aria-label={"Details for "+a.acquirer+" and "+a.target}>
+   {party("acquirer",roles.left)}
+   {a.deal_type==="merger"?<ArrowLeftRight size={18} color="#6a85ac"/>:<ArrowRight size={18} color="#6a85ac"/>}
+   {party("target",roles.right)}
+   <div className="db-money">{knownAmount(a)?<><b>{formatValue(a.deal_value)}</b><span className="db-note">{VALUE_BASIS_LABEL[a.value_basis]||"deal value"}</span></>:<span className="db-note">Undisclosed</span>}
+    {a.stake_percentage>0&&<div className="db-note">{a.stake_percentage}% stake</div>}</div>
+   <ChevronRight size={16} color="#6480a6"/>
+  </button>
+  {a.description&&<p className="db-copy">{a.description}</p>}
+  <div className="db-line db-bottom">
+   <div className="db-tags">{/^https?:\/\//i.test(a.source_url)&&<a target="_blank" rel="noreferrer" href={a.source_url}>{srcHost(a.source_url)} <ExternalLink size={12}/></a>}
+    <span>{datedReview(a)?"Reviewed "+bookDate(a.last_verified_at):"No dated review"}</span></div>
+   <button className="db-link" onClick={()=>open(a)}>Details <ChevronRight size={14}/></button>
+  </div>
+ </article>
+}
+function BookStats({rows}){
+ if(!rows.length)return null;
+ const quarter=a=>{const d=new Date(a.announced_date);return d.getUTCFullYear()*4+Math.floor(d.getUTCMonth()/3)};
+ const last=Math.max(...rows.map(quarter));
+ const series=Array.from({length:6},(_,i)=>{const q=last-5+i;return {label:"Q"+(1+q%4)+" ’"+String(Math.floor(q/4)).slice(-2),n:rows.filter(a=>quarter(a)===q).length}});
+ const high=Math.max(...series.map(q=>q.n),1);
+ return <section className="db-stats">
+  {[[rows.length,"Transactions"],[rows.filter(knownAmount).length,"With value"],[rows.filter(datedReview).length,"Dated reviews"]].map(([n,label])=><div key={label} className="db-stat"><strong>{n}</strong><small>{label}</small></div>)}
+  <div className="db-trend" aria-label="Announcements per quarter through latest result">{series.map(q=><div key={q.label}><b>{q.n}</b><i style={{height:Math.round(34*q.n/high)}}/>{q.label}</div>)}</div>
+ </section>
+}
+
 export default function MAActivity() {
   const { token }                              = useAuth();
   const [activities,     setActivities]        = useState([]);
   const [historical,     setHistorical]        = useState([]);
-  const [players,        setPlayers]           = useState([]);
   const [loading,        setLoading]           = useState(true);
   const [historyError, setHistoryError] = useState(null);
   const [histLoading,    setHistLoading]       = useState(false);
   const [error,          setError]             = useState(null);
-  const [dealTypeTab,    setDealTypeTab]       = useState("all");
+  const [dealTypeTab,    setDealTypeTab]       = useState("ma");
   const [page,           setPage]              = useState(0);
   const [searchTerm,     setSearchTerm]        = useState("");
   const [selectedStatus, setSelectedStatus]    = useState("all");
@@ -3483,7 +3543,6 @@ export default function MAActivity() {
 
   useEffect(() => {
     fetchRecent(); fetchHist(); fetchMeta();
-    axios.get(`${API}/defense-players`).then(r => setPlayers(r.data)).catch(() => {});
   }, []);
 
   // Auto-refresh: pull newly-scraped deals on an interval + when the tab is refocused.
@@ -3498,551 +3557,100 @@ export default function MAActivity() {
 
   const allDeals = useMemo(() => mergeDealHistory(activities, historical).filter(a =>
     isValidCompanyName(a.acquirer) && isValidCompanyName(a.target) &&
-    !isStateOrProcurement(a) && isTrustworthyDeal(a)
+    a.deal_class !== "procurement" && Date.parse(a.announced_date)<=Date.now() && !isStateOrProcurement(a) && isTrustworthyDeal(a)
   ), [activities, historical]);
   const yearOptions = useMemo(() => [
     { value: "all", label: "All years" },
     ...historyYears(allDeals).map(year => ({ value: String(year), label: String(year) })),
   ], [allDeals]);
 
-  // Tab counts
-  const tabCounts = useMemo(() => {
-    const raw = {};
-    for (const a of allDeals) raw[a.deal_type] = (raw[a.deal_type] || 0) + 1;
-    const fundingRounds = (raw.strategic_investment || 0) + (raw.minority_stake || 0) + (raw.funding_round || 0) + (raw.investment || 0);
-    return {
-      all:                  allDeals.length,
-      acquisitions:         (raw.acquisition || 0) + (raw.asset_acquisition || 0),
-      mergers:              raw.merger || 0,
-      investments:          fundingRounds,
-      jv:                   raw.joint_venture || 0,
-    };
-  }, [allDeals]);
-
-  const handleSort = (field) => {
-    if (sortField === field) setSortDir(d => d === "asc" ? "desc" : "asc");
-    else { setSortField(field); setSortDir("desc"); }
-  };
-
-  // Apply filters + sort
-  const filteredDeals = useMemo(() => {
-    let list = allDeals;
-    if (dealTypeTab !== "all") {
-      const tabDef = DEAL_TYPE_TABS.find(t => t.value === dealTypeTab);
-      if (tabDef?.types) list = list.filter(a => tabDef.types.includes(a.deal_type));
-    }
-    if (selectedStatus !== "all") list = list.filter(a => a.status === selectedStatus);
-    if (selectedYear !== "all") list = list.filter(a => String(new Date(a.announced_date).getFullYear()) === selectedYear);
-    if (selectedCountry !== "all") {
-      list = list.filter(a =>
-        a.acquirer_country === selectedCountry || a.target_country === selectedCountry
-      );
-    }
-    if (minValue > 0) {
-      list = list.filter(a => (a.is_disclosed ?? true) && (a.deal_value || 0) >= minValue);
-    }
-    if (selectedSector !== "all") {
-      list = list.filter(a => a.sector === selectedSector);
-    }
-    if (dealSource === "defense") list = list.filter(a => !isFundAcquirer(a.acquirer));
-    if (dealSource === "fund")    list = list.filter(a => isFundAcquirer(a.acquirer));
-    if (searchTerm) {
-      const t = searchTerm.toLowerCase();
-      list = list.filter(a =>
-        a.acquirer.toLowerCase().includes(t) ||
-        a.target.toLowerCase().includes(t) ||
-        (a.description || "").toLowerCase().includes(t)
-      );
-    }
-    return [...list].sort((a, b) => {
-      const va = sortField === "deal_value" ? (a.deal_value || 0) : new Date(a.announced_date).getTime();
-      const vb = sortField === "deal_value" ? (b.deal_value || 0) : new Date(b.announced_date).getTime();
-      return sortDir === "asc" ? va - vb : vb - va;
-    });
-  }, [allDeals, dealTypeTab, selectedStatus, selectedYear, searchTerm, sortField, sortDir, selectedCountry, minValue, selectedSector, dealSource]);
-
-  // Counts for the Defense/Fund toggle (drives the table). Computed over all deals.
-  const sourceCounts = useMemo(() => ({
-    all:     allDeals.length,
-    defense: allDeals.filter(a => !isFundAcquirer(a.acquirer)).length,
-    fund:    allDeals.filter(a => isFundAcquirer(a.acquirer)).length,
-  }), [allDeals]);
-
-  // "Data as of" badge — max announced_date across all loaded deals
-  const dataAsOf = useMemo(() => {
-    if (allDeals.length === 0) return null;
-    const max = Math.max(...allDeals.map(a => new Date(a.announced_date).getTime()));
-    if (!isFinite(max)) return null;
-    const d = new Date(max);
-    return `Latest recorded announcement: ${d.toLocaleString("en-US", { month: "short", year: "numeric" })}`;
-  }, [allDeals]);
-
-  // Reset page on filter change
-  useEffect(() => setPage(0), [dealTypeTab, selectedStatus, selectedYear, searchTerm, selectedCountry, sortField, sortDir, minValue, selectedSector, dealSource]);
-
-  const pageDeals  = filteredDeals.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const totalPages = Math.ceil(filteredDeals.length / PAGE_SIZE);
-  const rangeStart = filteredDeals.length === 0 ? 0 : page * PAGE_SIZE + 1;
-  const rangeEnd   = Math.min((page + 1) * PAGE_SIZE, filteredDeals.length);
-
-  const totalValue = filteredDeals.filter(a => a.is_disclosed ?? true).reduce((s, a) => s + (a.deal_value || 0), 0);
-  const activeFilterCount = [selectedStatus !== "all", selectedYear !== "all", searchTerm.length > 0, selectedCountry !== "all", minValue > 0, selectedSector !== "all", dealSource !== "all"].filter(Boolean).length;
-
-  // Quarterly chart — uses the same tab filter as the deal list, but ignores
-  // the sidebar filters (status/year/country/value) so the chart always shows
-  // the full shape of the tab's deal type over time.
-  const chartDeals = useMemo(() => {
-    if (dealTypeTab === "all") return allDeals;
-    const tabDef = DEAL_TYPE_TABS.find(t => t.value === dealTypeTab);
-    return tabDef?.types ? allDeals.filter(a => tabDef.types.includes(a.deal_type)) : allDeals;
-  }, [allDeals, dealTypeTab]);
-
-  const quarterlyData = useMemo(() => {
-    const map = {};
-    chartDeals.forEach(a => {
-      const d = new Date(a.announced_date);
-      const q = `Q${Math.ceil((d.getMonth() + 1) / 3)} ${d.getFullYear()}`;
-      if (!map[q]) map[q] = { quarter: q, count: 0, value: 0, ts: d.getTime() };
-      map[q].count += 1;
-      map[q].value += a.deal_value || 0;
-    });
-    return Object.values(map).sort((a, b) => a.ts - b.ts).slice(-8);
-  }, [chartDeals]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin w-8 h-8 border-2 border-slate-200 border-t-slate-800 rounded-full" />
-      </div>
-    );
+  const [reviewed,setReviewed]=useState(false);
+  const [kind,setKind]=useState("all");
+  const [annex,setAnnex]=useState(false);
+  const countries=[...new Set(allDeals.flatMap(a=>[a.acquirer_country,a.target_country]).filter(Boolean))].sort();
+  const sectors=[...new Set(allDeals.map(a=>a.sector).filter(Boolean))].sort();
+  const matches=useMemo(()=>{
+   const term=searchTerm.trim().toLowerCase();
+   return allDeals.filter(a=>
+    (!reviewed||datedReview(a)) &&
+    (selectedStatus==="all"||a.status===selectedStatus) &&
+    (selectedYear==="all"||String(new Date(a.announced_date).getUTCFullYear())===selectedYear) &&
+    (selectedCountry==="all"||[a.acquirer_country,a.target_country].includes(selectedCountry)) &&
+    (selectedSector==="all"||selectedSector===a.sector) &&
+    (!minValue||(knownAmount(a)&&a.deal_value>=minValue)) &&
+    (dealSource==="all"||isFundAcquirer(a.acquirer)===(dealSource==="fund")) &&
+    (!term||[a.acquirer,a.target,a.description,a.sector,sectorName(a.sector),a.rationale,...(a.investors||[]),...(a.lead_investors||[])].join(" ").toLowerCase().includes(term))
+   );
+  },[reviewed,selectedStatus,selectedYear,selectedCountry,selectedSector,minValue,dealSource,searchTerm,allDeals]);
+  const subset=types=>matches.filter(a=>!types||types.includes(a.deal_type));
+  const types=BOOK_TABS.find(t=>t[0]===dealTypeTab)[2];
+  const rows=subset(types).filter(a=>kind==="all"||kind===a.deal_type).sort((a,b)=>{
+   if(sortField==="deal_value"){
+    if(knownAmount(a)!==knownAmount(b))return knownAmount(a)?-1:1;
+    if(knownAmount(a)&&a.deal_value!==b.deal_value)return b.deal_value-a.deal_value;
+   }
+   return (sortDir==="asc"?1:-1)*(Date.parse(a.announced_date)-Date.parse(b.announced_date));
+  });
+  const active=[selectedYear,selectedStatus,selectedSector,selectedCountry,dealSource,kind].filter(v=>v!=="all").length+Number(!!minValue)+Number(reviewed);
+  function reset(){
+   setSelectedStatus("all");setSelectedYear("all");setSelectedCountry("all");setSelectedSector("all");setMinValue(0);setDealSource("all");setKind("all");setReviewed(false);setSearchTerm("");setPage(0);
   }
-
-  return (
-    <div data-testid="ma-activity-page" className="space-y-5 animate-fade-in">
-      <div className="bg-amber-50 text-amber-950 rounded-lg text-sm p-3">Research archive · Undated reviews are provisional. Unreviewed automatic matches and records without a direct source are separated from the feed. <a className="underline" href="/#quality">Review queue</a></div>
-      {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-slate-900 tracking-tight">M&amp;A &amp; strategic capital</h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Documented transactions, with amounts shown only when disclosed and each record linked to its source.
-            {metaTotal != null && (
-            <TooltipProvider>
-              <UITooltip>
-                <TooltipTrigger asChild>
-                  <span className="ml-2 font-mono text-slate-700 font-semibold inline-flex items-center gap-1 cursor-default">
-                    {metaTotal} deals indexed
-                    <Info className="w-3 h-3 text-slate-400" />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs text-xs leading-relaxed">
-                  Global count of all unique deals in the database. A deal may appear in multiple tabs
-                  (e.g. an investment also counted under Investments &amp; Funding).
-                  Tab badges count deals of that type.
-                </TooltipContent>
-              </UITooltip>
-            </TooltipProvider>
-          )}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {metaLastScraped && (
-            <span className="text-xs text-slate-400 flex items-center gap-1">
-              <Clock className="w-3 h-3" /> {format(new Date(metaLastScraped), "MMM d, HH:mm")}
-            </span>
-          )}
-          {token && (
-            <button
-              onClick={handleRefresh}
-              disabled={scraping}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${scraping ? "animate-spin" : ""}`} />
-              {scraping ? "Scraping…" : "Refresh"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {error && (
-        <div className="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-4 py-3 text-sm">
-          <AlertTriangle className="w-4 h-4 shrink-0" /><span>{error}</span>
-          <button onClick={fetchRecent} className="ml-auto text-xs font-medium underline">Retry</button>
-        </div>
-      )}
-
-      <p className="text-xs text-slate-400">
-        {histLoading ? "Loading historical records…" : `${allDeals.length} documented operations across ${yearOptions.length - 1} years.`}
-        {" "}Coverage is selective; an undisclosed amount is not a zero-value transaction.
-      </p>
-      {historyError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        {historyError} <button onClick={fetchHist} className="underline">Retry history</button>
-      </div>}
-      {/* ── Deal-type tabs ── */}
-      <div className="border-b border-slate-200 flex items-center overflow-x-auto" data-testid="deal-type-tabs">
-        {DEAL_TYPE_TABS.map(t => (
-          <button
-            key={t.value}
-            onClick={() => setDealTypeTab(t.value)}
-            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-all -mb-px ${
-              dealTypeTab === t.value
-                ? "border-slate-900 text-slate-900"
-                : "border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300"
-            }`}
-          >
-            {t.label}
-            <span className={`ml-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-              dealTypeTab === t.value ? "bg-slate-200 text-slate-900" : "bg-slate-100 text-slate-500"
-            }`}>
-              {t.value === "jv"
-                ? JV_EU_PROGRAMS_FALLBACK.length + allDeals.filter(a => a.deal_type === "joint_venture").length
-                : (tabCounts[t.value] || 0)}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* ── Two-column layout ── */}
-      <div className="flex flex-col lg:flex-row gap-5 items-start">
-
-        {/* Left sidebar — filters */}
-        <div className="w-full lg:w-52 shrink-0 space-y-3 lg:sticky lg:top-4">
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4 space-y-4">
-            <div className="flex items-center justify-between">
-              <button
-                className="flex items-center gap-1.5 lg:cursor-default"
-                onClick={() => setMobileFiltersOpen(o => !o)}
-              >
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Filter className="w-3.5 h-3.5" /> Filters
-                  {activeFilterCount > 0 && (
-                    <span className="bg-slate-200 text-slate-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full">{activeFilterCount}</span>
-                  )}
-                </span>
-                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 lg:hidden transition-transform ${mobileFiltersOpen ? "rotate-180" : ""}`} />
-              </button>
-              {activeFilterCount > 0 && (
-                <button
-                  onClick={() => { setSelectedStatus("all"); setSelectedYear("all"); setSearchTerm(""); setSelectedCountry("all"); setMinValue(0); setSelectedSector("all"); setDealSource("all"); }}
-                  className="text-[11px] text-rose-500 hover:text-rose-700 font-medium"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            <div className={`${mobileFiltersOpen ? "block" : "hidden"} lg:block space-y-4`}>
-
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-              <input
-                placeholder="Search companies…"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                data-testid="search-ma"
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
-
-            {/* Status */}
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Status</p>
-              <div className="space-y-0.5">
-                {STATUS_OPTIONS.map(o => (
-                  <button
-                    key={o.value}
-                    onClick={() => setSelectedStatus(o.value)}
-                    data-testid={o.value === "all" ? "status-filter" : undefined}
-                    className={`w-full text-left text-xs px-2 py-1 rounded transition-colors ${
-                      selectedStatus === o.value
-                        ? "bg-slate-100 text-slate-900 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Year */}
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Year</p>
-              <div className="flex flex-wrap gap-1">
-                {yearOptions.map(o => (
-                  <button
-                    key={o.value}
-                    onClick={() => setSelectedYear(o.value)}
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border transition-colors ${
-                      selectedYear === o.value
-                        ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-                    }`}
-                  >
-                    {o.value === "all" ? "All" : o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Min deal value */}
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1">
-                <SlidersHorizontal className="w-3 h-3" /> Min Value
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {MIN_VALUE_OPTIONS.map(o => (
-                  <button
-                    key={o.value}
-                    onClick={() => setMinValue(o.value)}
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border transition-colors ${
-                      minValue === o.value
-                        ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Sector */}
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Sector</p>
-              <select
-                value={selectedSector}
-                onChange={e => setSelectedSector(e.target.value)}
-                className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                {SECTOR_OPTIONS.map(o => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Country */}
-            <CountryFilter
-              allDeals={allDeals}
-              selected={selectedCountry}
-              onSelect={setSelectedCountry}
-            />
-            </div>{/* end collapsible filters */}
-          </div>
-        </div>
-
-        {/* Right — content */}
-        <div className="flex-1 min-w-0 space-y-3">
-
-          {/* ── Investment consolidated view ── */}
-          {dealTypeTab === "investments" && (<>
-            {dataAsOf && (
-              <div className="flex justify-end">
-                <span className="text-[10px] text-slate-400 font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">{dataAsOf}</span>
-              </div>
-            )}
-            <InvestmentConsolidatedView deals={filteredDeals} onOpenProfile={setProfileName} onSelectDeal={setSelectedDeal} />
-          </>)}
-
-          {/* ── JV Programs table ── */}
-          {dealTypeTab === "jv" && <JVProgramsView activities={allDeals} />}
-
-          {/* ── Normal deal table (Acquisitions, Mergers) ── */}
-          {!["investments", "jv"].includes(dealTypeTab) && <>
-
-          {/* Data as of badge */}
-          {dataAsOf && (
-            <div className="flex justify-end">
-              <span className="text-[10px] text-slate-400 font-mono bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">{dataAsOf}</span>
-            </div>
-          )}
-
-          {/* Active filter pills */}
-          {activeFilterCount > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              {searchTerm && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  Search: "{searchTerm}"
-                  <button onClick={() => setSearchTerm("")} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              {selectedStatus !== "all" && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  {STATUS_OPTIONS.find(o => o.value === selectedStatus)?.label ?? selectedStatus}
-                  <button onClick={() => setSelectedStatus("all")} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              {selectedYear !== "all" && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  {selectedYear}
-                  <button onClick={() => setSelectedYear("all")} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              {minValue > 0 && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  {MIN_VALUE_OPTIONS.find(o => o.value === minValue)?.label ?? `≥$${minValue}M`}
-                  <button onClick={() => setMinValue(0)} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              {selectedSector !== "all" && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  {SECTOR_OPTIONS.find(o => o.value === selectedSector)?.label ?? selectedSector}
-                  <button onClick={() => setSelectedSector("all")} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              {selectedCountry !== "all" && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  Country: {selectedCountry.toUpperCase()}
-                  <button onClick={() => setSelectedCountry("all")} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              {dealSource !== "all" && (
-                <span className="text-xs bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 font-medium">
-                  {SPOTLIGHT_TABS.find(o => o.value === dealSource)?.label ?? dealSource}
-                  <button onClick={() => setDealSource("all")} className="hover:text-blue-900 font-bold leading-none">×</button>
-                </span>
-              )}
-              <button
-                onClick={() => { setSelectedStatus("all"); setSelectedYear("all"); setSearchTerm(""); setSelectedCountry("all"); setMinValue(0); setSelectedSector("all"); }}
-                className="text-xs text-slate-500 hover:text-slate-700 underline"
-              >
-                Clear all filters
-              </button>
-            </div>
-          )}
-
-          {/* Toolbar */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              {viewMode === "table" && totalPages > 1 && (
-                <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-                  className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 transition-colors">
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-              )}
-              <span className="font-mono text-slate-600">
-                {viewMode === "table"
-                  ? <>{rangeStart}–{rangeEnd} <span className="text-slate-400">of</span> <span className="font-semibold text-slate-700">{filteredDeals.length}</span> results</>
-                  : <><span className="font-semibold text-slate-700">{filteredDeals.length}</span> deals</>
-                }
-              </span>
-              {viewMode === "table" && totalPages > 1 && (
-                <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
-                  className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 transition-colors">
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {/* View mode toggle */}
-              <div className="flex items-center bg-slate-100 rounded-lg p-0.5 gap-0.5">
-                <button
-                  onClick={() => setViewMode("table")}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${viewMode === "table" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
-                >
-                  Table
-                </button>
-                <button
-                  onClick={() => setViewMode("pipeline")}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${viewMode === "pipeline" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
-                >
-                  Pipeline
-                </button>
-              </div>
-              <button
-                onClick={() => exportCSV(filteredDeals)}
-                disabled={filteredDeals.length === 0}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition-colors disabled:opacity-40"
-              >
-                <Download className="w-3.5 h-3.5" /> Export CSV
-              </button>
-            </div>
-          </div>
-
-          {/* Table or Pipeline */}
-          {viewMode === "pipeline" ? (
-            filteredDeals.length === 0 ? (
-              <div className="text-center py-16 text-slate-500 text-sm">No deals match the selected filters.</div>
-            ) : (
-              <DealPipelineView deals={filteredDeals} onSelectDeal={setSelectedDeal} />
-            )
-          ) : (
-          <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden" data-testid="ma-activities-list">
-            {(histLoading && allDeals.length === 0) ? (
-              <div className="flex items-center justify-center h-40">
-                <div className="animate-spin w-6 h-6 border-2 border-slate-200 border-t-slate-800 rounded-full" />
-              </div>
-            ) : filteredDeals.length === 0 ? (
-              <div className="text-center py-16 text-slate-500 text-sm">No deals match the selected filters.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Acquirer / Investor</th>
-                      <th className="px-1 py-2.5 w-4" />
-                      <th className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Target / Portfolio Co.</th>
-                      <th className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Type</th>
-                      <th
-                        onClick={() => handleSort("deal_value")}
-                        className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none whitespace-nowrap"
-                      >
-                        Value {sortField === "deal_value" ? (sortDir === "asc" ? "↑" : "↓") : <span className="text-slate-300">↕</span>}
-                      </th>
-                      <th className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Status</th>
-                      <th
-                        onClick={() => handleSort("announced_date")}
-                        className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none whitespace-nowrap"
-                      >
-                        Date {sortField === "announced_date" ? (sortDir === "asc" ? "↑" : "↓") : <span className="text-slate-300">↕</span>}
-                      </th>
-                      <th className="px-3 py-2.5 w-8" />
-                      <th className="px-2 py-2.5 w-6" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pageDeals.map((activity, i) => (
-                      <TableRow
-                        key={activity.id}
-                        activity={activity}
-                        index={page * PAGE_SIZE + i}
-                        onOpenProfile={setProfileName}
-                        onSelectDeal={setSelectedDeal}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* Bottom pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <button
-                onClick={() => setPage(p => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition-colors"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" /> Prev
-              </button>
-              <span className="text-xs text-slate-500 font-mono">Page {page + 1} / {totalPages}</span>
-              <button
-                onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-                disabled={page >= totalPages - 1}
-                className="flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition-colors"
-              >
-                Next <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          </> /* end normal deal table */}
-
-        </div>
-      </div>
-
+  useEffect(()=>setPage(0),[selectedStatus,selectedYear,selectedCountry,selectedSector,minValue,dealSource,searchTerm,dealTypeTab,reviewed,sortDir,sortField,kind]);
+  const select=(label,value,update,opts)=><select className="db-input" aria-label={label} value={value} onChange={ev=>update(ev.target.value)}>
+   {opts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+  </select>;
+  const options=(label,list,fn)=>[{label,value:"all"},...list.map(value=>({value,label:fn(value)}))];
+  const last=rows.length?bookDate(Math.max(...rows.map(a=>Date.parse(a.announced_date)))):null;
+  const filterId=dealTypeTab==="ma"?"M&A":BOOK_TABS.find(t=>t[0]===dealTypeTab)[1];
+  if(loading&&!allDeals.length)return <p role="status" className="p-6">Loading transactions…</p>;
+  return (<div className="dealbook" data-testid="ma-activity-page">
+   <div className="db-line">
+    <div><div className="db-label">Corporate intelligence / Deal archive</div>
+     <h1>M&amp;A and investment</h1>
+     <div className="db-note">{last?"Latest announcement in selection · "+last:"No dated announcement in selection"}{histLoading?" · Updating archive…":""}</div>
+    </div>
+    <div className="db-tags">
+     {token&&<button className="db-btn" disabled={scraping} onClick={handleRefresh}><RefreshCw size={15}/>Refresh</button>}
+     <button className="db-btn" disabled={!rows.length} onClick={()=>exportCSV(rows)}><Download size={15}/>Export CSV</button>
+    </div>
+   </div>
+   {(error||historyError)&&<div className="p-3 bg-amber-50 text-amber-950" role="alert">{error} {historyError} <button className="db-link" onClick={()=>{fetchRecent();fetchHist()}}>Retry</button></div>}
+   <div className="db-tabs" data-testid="deal-type-tabs">
+    {BOOK_TABS.map(([id,label,group])=><button className="db-btn" key={id} aria-pressed={id===dealTypeTab} onClick={()=>{setDealTypeTab(id);setKind("all");setAnnex(false);setViewMode("table")}}>{label} <span>{subset(group).length}</span></button>)}
+   </div>
+   <BookStats rows={rows}/>
+   <div className="db-tools">
+    <label className="db-input db-search"><Search size={16}/><input aria-label="Search transactions" type="search" placeholder="Company, investor or keyword" value={searchTerm} onChange={ev=>setSearchTerm(ev.target.value)}/></label>
+    {select("Year",selectedYear,setSelectedYear,yearOptions)}
+    {select("Sort",sortField==="deal_value"?"value":sortDir,v=>{setSortField(v==="value"?"deal_value":"announced_date");setSortDir(v==="asc"?"asc":"desc")},[{value:"desc",label:"Newest first"},{value:"asc",label:"Oldest first"},{value:"value",label:"Largest first"}])}
+    <button className="db-btn" aria-expanded={mobileFiltersOpen} aria-pressed={mobileFiltersOpen} onClick={()=>setMobileFiltersOpen(!mobileFiltersOpen)}><SlidersHorizontal size={14}/>Filters {active||""}</button>
+    {!!(active||searchTerm)&&<button className="db-link" onClick={reset}>Clear</button>}
+   </div>
+   {mobileFiltersOpen&&<div className="db-filters">
+    {select("Type",kind,setKind,options("All types",types||[...new Set(allDeals.map(a=>a.deal_type))],v=>formatStatus(v).replaceAll("_"," ")))}
+    {select("Status",selectedStatus,setSelectedStatus,STATUS_OPTIONS)}
+    {select("Country",selectedCountry,setSelectedCountry,options("Either country",countries,v=>COUNTRY_LABEL[v]||v))}
+    {select("Sector",selectedSector,setSelectedSector,options("All sectors",sectors,sectorName))}
+    {select("Minimum value",minValue,v=>setMinValue(Number(v)),MIN_VALUE_OPTIONS.map(o=>o.value?o:{value:0,label:"Any value"}))}
+    {select("Buyer type",dealSource,setDealSource,[{value:"all",label:"Any buyer"},{value:"fund",label:"Funds"},{value:"defense",label:"Other buyers"}])}
+    <button className="db-btn" aria-pressed={reviewed} onClick={()=>setReviewed(!reviewed)}>Dated reviews only</button>
+   </div>}
+   <div className="db-line">
+    <strong>{filterId} · {rows.length}</strong>
+    <div className="db-tags">
+     {["table","pipeline"].map(v=><button className="db-btn" key={v} aria-pressed={v===viewMode} onClick={()=>{setViewMode(v);setAnnex(false)}}>{v==="table"?"Deals":"Pipeline"}</button>)}
+     {["investments","jv"].includes(dealTypeTab)&&<button className="db-btn" aria-pressed={annex} onClick={()=>setAnnex(!annex)}>{dealTypeTab==="jv"?"Programme directory":"By company"}</button>}
+    </div>
+   </div>
+   <p className="db-note mt-2">Selective coverage · Values in USD · A source link alone does not confirm a transaction.</p>
+   {annex&&dealTypeTab==="jv"?<><p className="db-note">Separate programme directory including reference entries outside the filtered totals.</p><JVProgramsView activities={rows}/></>:
+    !rows.length?<div className="db-entry mt-4">{histLoading?"Loading history…":<>No deals in this selection. <button className="db-link" onClick={()=>{reset();setDealTypeTab("all")}}>Show all deals</button></>}</div>:
+    annex?<InvestmentConsolidatedView deals={rows} onOpenProfile={setProfileName} onSelectDeal={setSelectedDeal}/>:
+    viewMode==="pipeline"?<DealPipelineView deals={rows} onSelectDeal={setSelectedDeal}/>:
+    <div className="db-list" data-testid="ma-activities-list">
+     {rows.slice(0,(page+1)*20).map(a=><BookEntry key={a.id} a={a} open={setSelectedDeal}/>)}
+     {rows.length>(page+1)*20&&<button className="db-btn" onClick={()=>setPage(page+1)}>Show more · {rows.length-(page+1)*20} remaining</button>}
+    </div>}
       {/* Company profile slide-over */}
       <CompanyProfileSheet
         name={profileName}
