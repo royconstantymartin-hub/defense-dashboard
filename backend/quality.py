@@ -12,7 +12,7 @@ def now():
 def visible():
     return {"review_status":{"$ne":"needs_review"},
             "source_url":{"$regex":r"^https?://[^/]+/[^/?#]+"},
-            "$or":[{"extraction_method":{"$ne":"regex"}},
+            "$or":[{"extraction_method":{"$nin":["regex","llm","automatic"]}},
                    {"verification_status":{"$in":["human_verified","primary_source_reviewed"]},
                     "last_verified_at":{"$exists":True,"$ne":None}}]}
 
@@ -48,11 +48,13 @@ async def refresh(db, scrape, force=False, channel="news_v2"):
     try:
         result=await asyncio.wait_for(scrape(),timeout=900)
         state="ok" if result.get("articles_saved") else "empty"
+        if channel=="ma_intake_v3":
+            state="ok" if result.get("rss_ok") else "degraded"
         if channel=="ma":
             state="ok" if result.get("signals_found") else "empty"
             result={k:v for k,v in result.items() if isinstance(v,int)}
     except Exception as exc:
-        log.warning("News refresh failed (%s)",type(exc).__name__)
+        log.warning("%s refresh failed (%s)",channel,type(exc).__name__)
         state="failed"
     end=now()
     update={"status":state,"finished":end,"until":end,"stats":result,
