@@ -1,0 +1,19 @@
+name: Desk layout and interaction checks
+on:
+  push:
+    branches: [v4-issuer-desk, v4-render-free]
+    paths: ['frontend/src/pages/desk*', 'checks/desk.py', '.github/workflows/desk.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python -m pip install playwright==1.55.0
+          python -m playwright install chromium --only-shell
+          python checks/desk.py
