@@ -1,0 +1,24 @@
+name: V4 service availability
+on:
+  schedule:
+    - cron: '21 1,7,13,19 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'royconstantymartin-hub/defense-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check application and database readiness after cold start
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if curl --silent --show-error --fail --max-time 80 https://defense-dashboard-v4.onrender.com/health | grep -qx ok; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Service or database unavailable"
+          exit 1
