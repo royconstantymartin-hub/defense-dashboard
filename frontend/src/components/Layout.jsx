@@ -170,7 +170,7 @@ export default function Layout() {
               </DropdownMenu>
             ) : (
               <Link
-                to="/login"
+                to="/login" reloadDocument
                 className="flex items-center gap-3 px-3 py-2 text-sm text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
                 data-testid="nav-login"
               >
