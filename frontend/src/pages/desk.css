@@ -10,3 +10,22 @@
 @container desk (max-width:1130px){.di .compact .wide{display:none}.di .compact td,.di .compact th{padding:10px 6px}.di .issuer{gap:3px}}
 @container desk (max-width:900px){.di .grid{grid-template-columns:minmax(0,1fr)}.di .quotes{display:flex;overflow:auto;scroll-snap-type:x proximity;padding-bottom:3px}.di .quote{flex:1 0 202px;scroll-snap-align:start}.di .top p{display:none}.di .compact .wide{display:table-cell}}
 @container desk (max-width:600px){.di .quotes{gap:8px}.di .quote{padding:10px 12px}.di .coverage{font-size:11px;gap:4px 12px;padding:9px 0 13px}.di .pad,.di .item{padding:13px}.di .feature{margin:0 10px 10px;min-height:195px;padding:16px}.di .top{gap:6px;padding-bottom:12px}.di .top h1{margin:3px 0}.di button,.di .top a{padding:9px 8px;font-size:12px}.di .pad input{width:145px}.di .story:not(.feature) img{width:25%}.di .flex{gap:4px}.di .compact .wide{display:none}.di .table td,.di .table th{padding:9px 5px;font-size:12px}.di .issuer{gap:2px}.di .issuer b{white-space:normal;overflow-wrap:anywhere}.di .issuer div{max-width:106px}.di .star{padding:3px}.di .meta{font-size:11px}.di .bar{gap:10px}.di .full td:first-child,.di .full th:first-child{position:sticky;left:0;background:white;box-shadow:1px 0 #e0e6ea}.di .full .issuer div{width:94px}.di .full .wide{display:table-cell}.di .full .issuer b{font-size:12px}}
+.di .brand{display:inline-grid;place-items:center;position:relative;width:45px;height:31px;flex:none;border:1px solid #e3eaf3;border-radius:7px;background:#f2f6fd;color:#254574;font:700 11px Inter,Arial,sans-serif;overflow:hidden}
+.di .brand img{position:absolute;inset:0;width:100%;height:100%;padding:3px;object-fit:contain;background:white}
+.di .quote .brand{width:64px;height:36px}
+.di .quote .identity{display:flex;align-items:center;gap:10px;min-width:0}
+.di .identity>span:last-child{min-width:0}
+.di .identity strong,.di .identity small{display:block}
+.di .identity strong{line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.di .dealLine{display:flex;align-items:center;gap:10px;margin:6px 0}
+.di .dealLine .brand{width:38px;height:28px}
+.di .issuer>div{min-width:0}
+@container desk (max-width:1100px){.di .compact .issuer .brand{width:36px;height:27px}}
+@container desk (max-width:620px){
+ .di .compact .issuer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px}
+ .di .compact .issuer .star{grid-row:span 2}
+ .di .compact .issuer .meta{display:none}
+ .di .compact .issuer b{font-size:12px}
+ .di .full .issuer .brand{width:32px;height:26px}
+ .di .full .issuer div{width:76px}
+}
