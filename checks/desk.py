@@ -13,7 +13,10 @@ with sync_playwright() as pw:
    p.wait_for_selector('.star',timeout=5000)
    print(w,mode,p.evaluate('document.body.scrollWidth'),p.evaluate('document.querySelector(".table").scrollWidth-document.querySelector(".table").clientWidth'))
    assert p.evaluate('document.body.scrollWidth')<=w
-   if w in [358,1136] and not mode:p.screenshot(path='shot'+str(w)+'.png')
+   if w in [358,1136] and not mode:
+    import base64
+    pixels=base64.b64encode(p.screenshot(type="jpeg",quality=40)).decode()
+    for i in range(0,len(pixels),3000): print('PREVIEW'+str(w)+'='+pixels[i:i+3000])
    p.locator('.star').first.click();p.locator('[data-k=only]').click()
    assert p.locator('.star').count()==1
    if not mode:
