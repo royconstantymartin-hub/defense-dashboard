@@ -1,4 +1,4 @@
-"""Private Render entry point. Keep app JWT authorization independent."""
+"""Public reading, private management. Keep app JWT authorization independent."""
 import hmac
 import os
 import time
@@ -17,6 +17,41 @@ if not os.environ.get("MONGO_URL"):
     )
 
 from server import app, db
+from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+import quality
+
+PUBLIC_PAGES = {
+    "/", "/home", "/markets", "/explore", "/announcements", "/ma-activity",
+    "/private-players", "/expenditures", "/products", "/follow", "/lexicon",
+    "/quiz", "/world-monitor", "/favicon.png", "/favicon.ico", "/manifest.json", "/robots.txt",
+}
+PUBLIC_READS = {
+    "/api/desk", "/api/quality", "/api/announcements", "/api/ma-activities",
+    "/api/ma-activities/meta", "/api/ma-activities/historical", "/api/jv-programs",
+    "/api/defense-players", "/api/stock-prices", "/api/expenditures",
+    "/api/regulations", "/api/products", "/api/contracts", "/api/country-profile",
+    "/api/dashboard/stats", "/api/news", "/api/news/company",
+}
+
+def public_read(path):
+    if any(part in (".", "..") for part in path.split("/")) or "\\" in path:
+        return False
+    return (path in PUBLIC_PAGES or path in PUBLIC_READS or
+            path.startswith(("/static/", "/lexicon/", "/api/companies/", "/api/stock-history/")))
+
+async def public_quality():
+    report = await quality.report(db)
+    feed = report.get("feed") or {}
+    stats = feed.get("stats") or {}
+    result = {k: report.get(k) for k in ("held","published","contracts","latest")}
+    result["pending"] = []
+    result["feed"] = {
+        "success": feed.get("success"), "status": feed.get("status"),
+        "stats": {k: stats[k] for k in ("accepted_sources","inserted","articles_found","articles_saved") if k in stats},
+    }
+    return JSONResponse(jsonable_encoder(result))
+
 from collections import deque
 failures = deque(maxlen=150)
 
@@ -56,8 +91,10 @@ async def private_access(request: Request, call_next):
             return response
         return PlainTextResponse("Accès refusé", status_code=403)
     stamp, _, mac = request.cookies.get(cookie, "").partition(".")
-    if (len(stamp) == 10 and stamp.isascii() and stamp.isdigit()
-            and int(stamp) > time.time() and hmac.compare_digest(mac.encode(), sign(stamp).encode())):
+    unlocked = (len(stamp) == 10 and stamp.isascii() and stamp.isdigit()
+            and int(stamp) > time.time() and hmac.compare_digest(mac.encode(), sign(stamp).encode()))
+    if unlocked or (request.method == "GET" and public_read(path)):
+
         clean = path.rstrip("/")
         if request.method == "POST" and (clean in {"/api/seed-data","/api/admin/purge-untrusted-ma"} or clean.startswith("/api/ma-activities/seed-")):
             return PlainTextResponse("Production data protected", status_code=403)
@@ -65,11 +102,14 @@ async def private_access(request: Request, call_next):
             response = RedirectResponse("/",status_code=303)
             response.delete_cookie(cookie,secure=True,httponly=True,samesite="strict")
             return response
-        response = await call_next(request)
+        response = await public_quality() if not unlocked and path == "/api/quality" else await call_next(request)
+        response.headers["X-Robots-Tag"]="noindex, nofollow"
         response.headers["X-Frame-Options"]="DENY"
         response.headers["Referrer-Policy"]="no-referrer"
         response.headers["Cache-Control"] = "private, no-store"
         return response
+    if path.startswith("/api/"):
+        return JSONResponse({"detail":"Private access required"},status_code=401,headers={"Cache-Control":"no-store"})
     return HTMLResponse("""<!doctype html><html lang="fr"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Defense Intelligence</title><style>body{background:#102238;color:white;
@@ -80,3 +120,4 @@ async def private_access(request: Request, call_next):
     <label>Accès privé<input type="password" name="password" required autocomplete="current-password"></label>
     <button>Accéder au tableau de bord</button></form></html>""", status_code=401,
     headers={"Cache-Control":"no-store", "X-Frame-Options":"DENY"})
+
