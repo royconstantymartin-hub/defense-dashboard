@@ -1,52 +1,11 @@
-import { useEffect, useState, useMemo } from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {useSearchParams} from "react-router-dom";
 import axios from "axios";
-import { API } from "@/App";
-import { getLogoUrls, FAVICON_SKIP_TLDS } from "@/lib/companyLogos";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Search, Lock, Globe, Building2, ExternalLink,
-  DollarSign, TrendingUp, ChevronRight, ChevronLeft,
-  ChevronDown, Zap, BarChart2, Users,
-} from "lucide-react";
+import {API} from "@/App";
+import {getLogoUrls,FAVICON_SKIP_TLDS} from "@/lib/companyLogos";
 import CompanyProfileSheet from "@/components/CompanyProfileSheet";
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const isListed = (c) =>
-  c.is_public !== false &&
-  c.ticker &&
-  !c.ticker.includes("-PRIV") &&
-  c.ticker !== "PRIVATE" &&
-  !c.ticker.includes("PRIV");
-
-const COUNTRY_ISO = {
-  "USA": "us", "UK": "gb", "France": "fr", "Germany": "de",
-  "Italy": "it", "Spain": "es", "Sweden": "se", "Norway": "no",
-  "Finland": "fi", "Netherlands": "nl", "Belgium": "be",
-  "Switzerland": "ch", "Poland": "pl", "Czech Republic": "cz",
-  "Denmark": "dk", "Estonia": "ee", "Greece": "gr",
-  "Portugal": "pt", "Israel": "il", "Turkey": "tr",
-  "UAE": "ae", "Saudi Arabia": "sa", "India": "in",
-  "China": "cn", "Russia": "ru", "Ukraine": "ua",
-  "South Korea": "kr", "Japan": "jp", "Australia": "au",
-  "Brazil": "br", "Canada": "ca", "Singapore": "sg",
-  "South Africa": "za", "EU": "eu",
-  "Indonesia": "id", "Latvia": "lv", "Lithuania": "lt",
-  "Romania": "ro", "Malaysia": "my", "Vietnam": "vn",
-  "Thailand": "th", "Argentina": "ar", "Pakistan": "pk",
-  "Taiwan": "tw", "Austria": "at", "Bulgaria": "bg",
-  "Egypt": "eg", "Jordan": "jo", "Serbia": "rs",
-};
-
-function formatCap(value) {
-  if (!value || value <= 0) return null;
-  if (value >= 1) return `$${value % 1 === 0 ? value : value.toFixed(1)}B`;
-  const m = value * 1000;
-  return `$${m < 10 ? m.toFixed(1) : Math.round(m)}M`;
-}
-
-function avatarColor(name = "") {
+import {ArrowUpRight,Search,X,ArrowRight} from "lucide-react";
+function avatarColor(name="") {
   const palette = ["bg-slate-600", "bg-slate-500", "bg-slate-700"];
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
@@ -96,759 +55,598 @@ function LogoWithFallback({ name, website, size = 40 }) {
     />
   );
 }
-
-// ─── Category icons (SVG silhouettes) ────────────────────────────────────────
-
-function CategoryIcon({ id, className }) {
-  const icons = {
-    autonomous: (
-      <svg viewBox="0 0 40 40" className={className}>
-        <line x1="13" y1="13" x2="6" y2="6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        <line x1="27" y1="13" x2="34" y2="6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        <line x1="13" y1="27" x2="6" y2="34" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        <line x1="27" y1="27" x2="34" y2="34" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-        <rect x="12" y="12" width="16" height="16" rx="3" fill="currentColor" />
-        <circle cx="5" cy="5" r="4.5" fill="currentColor" />
-        <circle cx="35" cy="5" r="4.5" fill="currentColor" />
-        <circle cx="5" cy="35" r="4.5" fill="currentColor" />
-        <circle cx="35" cy="35" r="4.5" fill="currentColor" />
-      </svg>
-    ),
-    missiles: (
-      <svg viewBox="0 0 40 40" fill="currentColor" className={className}>
-        <polygon points="20,2 15,13 25,13" />
-        <rect x="15" y="13" width="10" height="18" rx="1.5" />
-        <polygon points="15,27 8,36 15,32" />
-        <polygon points="25,27 32,36 25,32" />
-        <ellipse cx="20" cy="33" rx="5" ry="2.5" opacity="0.45" />
-      </svg>
-    ),
-    aerospace: (
-      <svg viewBox="0 0 40 40" fill="currentColor" className={className}>
-        <polygon points="20,2 17.5,25 20,30 22.5,25" />
-        <polygon points="17.5,19 2,31 17.5,25" />
-        <polygon points="22.5,19 38,31 22.5,25" />
-        <polygon points="17.5,26 13,37 19,32" />
-        <polygon points="22.5,26 27,37 21,32" />
-      </svg>
-    ),
-    land: (
-      <svg viewBox="0 0 40 40" fill="currentColor" className={className}>
-        <rect x="4" y="25" width="32" height="10" rx="5" />
-        <rect x="7" y="18" width="24" height="9" rx="2" />
-        <rect x="11" y="11" width="14" height="9" rx="2" />
-        <rect x="23" y="13" width="13" height="3.5" rx="1.75" />
-      </svg>
-    ),
-    naval: (
-      <svg viewBox="0 0 40 40" fill="currentColor" className={className}>
-        <ellipse cx="20" cy="26" rx="17" ry="8" />
-        <rect x="13" y="16" width="11" height="11" rx="2" />
-        <rect x="18.5" y="8" width="3" height="10" rx="1.5" />
-        <rect x="14" y="7" width="10" height="3.5" rx="1.75" />
-      </svg>
-    ),
-    space: (
-      <svg viewBox="0 0 40 40" fill="currentColor" className={className}>
-        <rect x="1" y="17" width="11" height="8" rx="1.5" />
-        <rect x="12" y="19.5" width="3" height="3" />
-        <rect x="13" y="14" width="14" height="14" rx="2" />
-        <rect x="27" y="19.5" width="3" height="3" />
-        <rect x="30" y="17" width="11" height="8" rx="1.5" />
-        <rect x="18.5" y="5" width="3" height="9" rx="1.5" />
-        <circle cx="20" cy="4" r="3" />
-      </svg>
-    ),
-    intel: (
-      <svg viewBox="0 0 40 40" className={className} fill="none" stroke="currentColor">
-        <circle cx="20" cy="20" r="16" strokeWidth="2.5" />
-        <circle cx="20" cy="20" r="10" strokeWidth="1.5" opacity="0.5" />
-        <circle cx="20" cy="20" r="4" strokeWidth="1.5" opacity="0.5" />
-        <line x1="4" y1="20" x2="36" y2="20" strokeWidth="1.2" opacity="0.35" />
-        <line x1="20" y1="4" x2="20" y2="36" strokeWidth="1.2" opacity="0.35" />
-        <line x1="20" y1="20" x2="34" y2="11" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="31" cy="13" r="2.5" fill="currentColor" stroke="none" />
-      </svg>
-    ),
-    nuclear: (
-      <svg viewBox="0 0 40 40" className={className} fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="20" cy="20" r="4" fill="currentColor" stroke="none" />
-        <ellipse cx="20" cy="20" rx="17" ry="6" />
-        <ellipse cx="20" cy="20" rx="17" ry="6" transform="rotate(60 20 20)" />
-        <ellipse cx="20" cy="20" rx="17" ry="6" transform="rotate(120 20 20)" />
-      </svg>
-    ),
-    industrial: (
-      <svg viewBox="0 0 40 40" fill="currentColor" className={className}>
-        <rect x="4" y="20" width="32" height="16" rx="1.5" />
-        <rect x="7" y="11" width="5" height="11" rx="1" />
-        <rect x="15" y="14" width="5" height="8" rx="1" />
-        <rect x="28" y="9" width="5" height="13" rx="1" />
-        <circle cx="9.5" cy="9.5" r="3.5" />
-        <circle cx="17.5" cy="12.5" r="2.5" />
-        <circle cx="30.5" cy="7.5" r="3" />
-        <rect x="9" y="24" width="5" height="5" rx="1" fill="white" opacity="0.35" />
-        <rect x="18" y="24" width="5" height="5" rx="1" fill="white" opacity="0.35" />
-        <rect x="27" y="24" width="5" height="5" rx="1" fill="white" opacity="0.35" />
-      </svg>
-    ),
-  };
-  return icons[id] || null;
-}
-
-// ─── Taxonomy ─────────────────────────────────────────────────────────────────
-
 const MACRO_CATEGORIES = [
-  { id: "autonomous", name: "Autonomous & UAV",        description: "Unmanned platforms, loitering munitions, counter-drone", keywords: ["UAV", "Small UAV", "Loitering Munitions", "Autonomous", "Counter-UAS", "UAS", "Drones"] },
+  { id: "autonomous", name: "Autonomous & UAV",        description: "Unmanned platforms, loitering munitions, counter-drone", keywords: ["UAV", "Small UAV", "Loitering Munitions", "Autonomous", "Counter-UAS", "Drone", "UAS", "Drones"] },
   { id: "missiles",   name: "Missiles & Air Defense",  description: "Strike systems, interceptors, rockets, ammunition",      keywords: ["Missiles", "Air Defense", "Rockets", "Ammunition", "Energetics", "Remote Weapons"] },
   { id: "nuclear",    name: "Nuclear & Advanced Tech",  description: "Nuclear, directed energy, advanced propulsion",         keywords: ["Nuclear", "Electromagnetic", "Directed Energy", "Hypersonic", "Power Systems"] },
   { id: "aerospace",  name: "Aerospace & Aviation",    description: "Fixed-wing, rotorcraft, engines, launch systems",       keywords: ["Aircraft", "Helicopters", "Aerospace", "Rotorcraft", "Business Jets", "Engines", "Propulsion", "Launch", "Aerostructures"] },
   { id: "land",       name: "Land Systems",            description: "Armored vehicles, artillery, ground platforms",         keywords: ["Land Systems", "Tanks", "Artillery", "Military Vehicles", "Armored", "Land"] },
   { id: "naval",      name: "Naval & Maritime",        description: "Ships, submarines, maritime systems",                   keywords: ["Naval", "Submarines", "Surface Ships", "Shipbuilding", "Maritime", "Sonar", "LCS"] },
   { id: "space",      name: "Space & ISR",             description: "Satellites, imagery, geospatial intelligence",         keywords: ["Space", "Satellites", "Imagery", "Geospatial", "Launch"] },
-  { id: "intel",      name: "Cyber, EW & Intelligence", description: "C2, SIGINT, electronic warfare, AI & analytics",      keywords: ["Cyber", "AI", "Intelligence", "Analytics", "Software", "Electronic Warfare", "SIGINT", "ISR", "C4I", "Communications", "Radar", "Sensors", "Optronics", "EW"] },
+  { id: "intel",      name: "Cyber, EW & Intelligence", description: "C2, SIGINT, electronic warfare, AI & analytics",      keywords: ["Cyber", "AI", "C2", "OSINT", "Intelligence", "Analytics", "Software", "Electronic Warfare", "SIGINT", "ISR", "C4I", "Communications", "Radar", "Sensors", "Optronics", "EW"] },
   { id: "industrial", name: "Industrial & Tech Base",  description: "Components, electronics, R&D, simulation, IT services", keywords: ["Components", "Electronics", "Defense Electronics", "R&D", "Testing", "Simulation", "Integration", "Engineering", "MRO", "IT", "Consulting", "Services", "Logistics", "Training"] },
 ];
-
-// Single monochrome palette — no per-category colors
-const CLR = {
-  border:       "border-slate-200",
-  activeBorder: "border-blue-800",
-  activeBg:     "bg-blue-50/40",
-  iconBg:       "bg-slate-50 border-slate-200",
-  icon:         "text-slate-600",
-  badge:        "bg-slate-100 text-slate-700",
-};
-
-function getCategories(company) {
-  const specs = new Set((company.specializations || []).map((s) => s.toLowerCase()));
-  const matched = MACRO_CATEGORIES.filter((cat) =>
-    cat.keywords.some((kw) => specs.has(kw.toLowerCase()))
-  ).map((cat) => cat.id);
-  return matched.length > 0 ? matched : ["industrial"];
-}
-
-// ─── Company type badge ────────────────────────────────────────────────────────
-
-function TypeBadge({ listed }) {
-  if (listed) {
-    return (
-      <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest px-1.5 py-px rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-        <BarChart2 className="w-2.5 h-2.5" />
-        Listed
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest px-1.5 py-px rounded-full bg-slate-100 text-slate-500 border border-slate-200">
-      <Lock className="w-2.5 h-2.5" />
-      Private
-    </span>
-  );
-}
-
-// ─── Category tile ────────────────────────────────────────────────────────────
-
-function CategoryTile({ category, companies, isSelected, onSelect }) {
-  const isEmpty = companies.length === 0;
-  const listedCount = companies.filter(isListed).length;
-  const privateCount = companies.length - listedCount;
-  const topLogos = companies.slice(0, 8);
-
-  return (
-    <button
-      onClick={isEmpty ? undefined : onSelect}
-      disabled={isEmpty}
-      className={`w-full text-left p-4 rounded-xl border bg-white transition-all duration-150 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)] ${
-        isEmpty
-          ? "opacity-40 cursor-default border-slate-100"
-          : isSelected
-          ? `${CLR.activeBorder} ${CLR.activeBg} shadow-md border-2`
-          : `${CLR.border} hover:shadow-md hover:border-blue-200`
-      }`}
-    >
-      {/* Header */}
-      <div className="flex items-start gap-3 mb-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border flex-shrink-0 p-2 ${isSelected ? "bg-blue-50 border-blue-200" : CLR.iconBg}`}>
-          <CategoryIcon id={category.id} className={`w-full h-full ${isSelected ? "text-blue-800" : CLR.icon}`} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-[13px] text-slate-800 leading-snug">{category.name}</h3>
-          <p className="text-[11px] text-slate-400 leading-tight mt-0.5 line-clamp-1">{category.description}</p>
-        </div>
-        <div className="flex items-center gap-1 flex-shrink-0">
-          <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded-full ${CLR.badge}`}>
-            {companies.length}
-          </span>
-          {!isEmpty && (
-            <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isSelected ? "rotate-180" : ""}`} />
-          )}
-        </div>
-      </div>
-
-      {/* Listed / Private split */}
-      {companies.length > 0 && (
-        <div className="flex items-center gap-2 mb-3">
-          {listedCount > 0 && (
-            <span className="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <BarChart2 className="w-2.5 h-2.5" />{listedCount} listed
-            </span>
-          )}
-          {privateCount > 0 && (
-            <span className="text-[10px] font-medium text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Lock className="w-2.5 h-2.5" />{privateCount} private
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Logo strip */}
-      {topLogos.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {topLogos.map((c) => (
-            <LogoWithFallback key={c.id || c.name} name={c.name} website={c.website} size={28} />
-          ))}
-          {companies.length > 8 && (
-            <div className="rounded-lg flex items-center justify-center flex-shrink-0 border bg-slate-50 border-slate-200" style={{ width: 28, height: 28 }}>
-              <span className="text-[9px] text-slate-500 font-medium">+{companies.length - 8}</span>
-            </div>
-          )}
-        </div>
-      )}
-    </button>
-  );
-}
-
-// ─── Company row ──────────────────────────────────────────────────────────────
-
-function CompanyRow({ company, onClick }) {
-  const iso = COUNTRY_ISO[(company.country || "").trim()];
-  const cap = formatCap(company.market_cap);
-  const rev = formatCap(company.revenue);
-  const listed = isListed(company);
-  const url = company.website
-    ? (company.website.startsWith("http") ? company.website : `https://${company.website}`)
-    : null;
-  const stage = company.funding_stage
-    ? company.funding_stage.replace(/^Private\s*[—–-]\s*/i, "").trim()
-    : null;
-
-  return (
-    <div
-      className="relative flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer group"
-      onClick={onClick}
-    >
-      <div className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-blue-700 opacity-0 group-hover:opacity-100 transition-opacity" />
-      <LogoWithFallback name={company.name} website={company.website} size={32} />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-[13px] text-slate-800 group-hover:text-slate-900 transition-colors truncate">
-            {company.name}
-          </span>
-          <TypeBadge listed={listed} />
-          {listed && company.ticker && (
-            <span className="font-mono text-[10px] text-slate-400 bg-slate-100 border border-slate-200 px-1.5 py-px rounded">
-              {company.ticker}
-            </span>
-          )}
-          {url && (
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-slate-300 hover:text-slate-600 flex-shrink-0 transition-colors opacity-0 group-hover:opacity-100"
-            >
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-          {iso && (
-            <img
-              src={`https://flagcdn.com/w20/${iso}.png`}
-              alt={company.country}
-              className="w-4 h-auto rounded-sm flex-shrink-0"
-              onError={(e) => { e.target.style.display = "none"; }}
-            />
-          )}
-          <span className="text-[11px] text-slate-400 truncate">
-            {company.headquarters || company.country || "—"}
-            {company.founded_year && <span className="text-slate-300"> · est. {company.founded_year}</span>}
-          </span>
-          {!listed && stage && /series|seed|venture|growth|bootstrap|late/i.test(stage) && (
-            <span className="text-[10px] text-slate-400 bg-slate-50 border border-slate-100 px-1.5 py-px rounded-full hidden sm:inline">
-              {stage}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="w-28 text-right flex-shrink-0 hidden sm:block">
-        {cap ? (
-          <div>
-            <span className="text-xs font-mono font-semibold text-slate-700">{cap}</span>
-            <p className="text-[9px] text-slate-400 leading-tight">{listed ? "mkt cap" : "valuation"}</p>
-          </div>
-        ) : rev ? (
-          <div>
-            <span className="text-xs font-mono font-semibold text-slate-600">{rev}</span>
-            <p className="text-[9px] text-slate-400 leading-tight">revenue</p>
-          </div>
-        ) : (
-          <span className="text-xs text-slate-200">—</span>
-        )}
-      </div>
-      <ChevronRight className="w-3.5 h-3.5 text-slate-200 group-hover:text-blue-400 transition-colors flex-shrink-0" />
-    </div>
-  );
-}
-
-// ─── Expanded category panel ──────────────────────────────────────────────────
-
-function ExpandedList({ category, companies, onCompanyClick }) {
-  return (
-    <div className="bg-white rounded-xl border border-blue-800 overflow-hidden shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-slate-100 bg-blue-50/40">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center border p-1.5 flex-shrink-0 bg-blue-50 border-blue-200">
-          <CategoryIcon id={category.id} className="w-full h-full text-blue-800" />
-        </div>
-        <span className="text-sm font-semibold text-blue-900">{category.name}</span>
-        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full ml-auto bg-slate-100 text-slate-700">
-          {companies.length}
-        </span>
-      </div>
-      <div className="flex items-center gap-3 px-4 py-1.5 border-b border-slate-100 bg-slate-50/50">
-        <div className="w-9 flex-shrink-0" />
-        <div className="flex-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Company</div>
-        <div className="w-28 text-[10px] font-semibold text-slate-400 uppercase tracking-wider text-right hidden sm:block">Valuation</div>
-        <div className="w-3.5 flex-shrink-0" />
-      </div>
-      <div className="divide-y divide-slate-50">
-        {companies.map((c) => (
-          <CompanyRow key={c.id || c.name} company={c} onClick={() => onCompanyClick(c.name)} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Pagination ───────────────────────────────────────────────────────────────
-
-const PAGE_SIZE = 25;
-
-function Pagination({ page, totalPages, total, onChange }) {
-  if (totalPages <= 1) return null;
-  return (
-    <div className="flex items-center justify-between mt-4 px-1">
-      <p className="text-xs text-slate-400">
-        {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} companies
-      </p>
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => onChange(page - 1)}
-          disabled={page === 1}
-          className="flex items-center gap-1 px-3 h-8 text-sm rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-        >
-          <ChevronLeft className="w-4 h-4" /> Prev
-        </button>
-        <span className="text-xs font-mono text-slate-500 px-2">{page} / {totalPages}</span>
-        <button
-          onClick={() => onChange(page + 1)}
-          disabled={page === totalPages}
-          className="flex items-center gap-1 px-3 h-8 text-sm rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-        >
-          Next <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main page ────────────────────────────────────────────────────────────────
-
-const FILTER_OPTIONS = [
-  { value: "all",     label: "All companies" },
-  { value: "listed",  label: "Listed only" },
-  { value: "private", label: "Private only" },
+const reports=[
+ {
+  "name": "Thales",
+  "country": "",
+  "tags": [
+   "Radar",
+   "Electronics"
+  ],
+  "brief": "Ground Master is Thales’ family of air surveillance radars. It is one part of a broader defence electronics portfolio.",
+  "watch": "Do radar orders include long-term maintenance and upgrades, or only equipment?",
+  "url": "https://www.thalesgroup.com/en/print/pdf/node/21241#page=2"
+ },
+ {
+  "name": "Sahar",
+  "country": "France",
+  "tags": [
+   "Intelligence",
+   "Software",
+   "OSINT"
+  ],
+  "brief": "Sahar combines open-source data analysis, AI and human investigation for intelligence teams.",
+  "watch": "How much of a deployment can customers run independently of Sahar analysts?",
+  "url": "https://sahar.fr/fr/"
+ },
+ {
+  "name": "TYTAN Technologies",
+  "country": "Germany",
+  "tags": [
+   "Counter-UAS",
+   "Air Defense"
+  ],
+  "brief": "TYTAN develops drone interceptors designed to fit into existing air defence systems.",
+  "watch": "Which integrations have moved from demonstrations to repeat orders?",
+  "url": "https://www.tytan-technologies.com/"
+ },
+ {
+  "name": "TEKEVER",
+  "country": "Portugal",
+  "tags": [
+   "UAS",
+   "ISR"
+  ],
+  "brief": "The UK selected TEKEVER’s AR5 for CORVUS, an aerial surveillance programme for the British Army.",
+  "watch": "How much of programme delivery will sit with UK suppliers?",
+  "url": "https://www.tekever.com/news/tekever-selected-to-deliver-corvus-the-british-armys-new-surveillance-capability/"
+ },
+ {
+  "name": "ChapsVision",
+  "country": "France",
+  "tags": [
+   "Software",
+   "Intelligence"
+  ],
+  "brief": "France selected the Argonos platform for OTDH, a programme for processing large and varied datasets.",
+  "watch": "Can the company reuse the same platform across ministries with different data rules?",
+  "url": "https://www.chapsvision.com/fr/press-release/chapsvision-choisi-par-la-france-pour-deployer-Argonos-pour-otdh/"
+ },
+ {
+  "name": "Harmattan AI",
+  "country": "",
+  "tags": [
+   "Autonomous",
+   "AI"
+  ],
+  "brief": "Harmattan develops autonomous defence systems and treats volume manufacturing as part of its product strategy.",
+  "watch": "What evidence shows repeat deliveries beyond initial customer trials?",
+  "url": "https://harmattan.ai/company/"
+ },
+ {
+  "name": "Comand AI",
+  "country": "",
+  "tags": [
+   "C2",
+   "Software"
+  ],
+  "brief": "Prevail is Comand AI’s command and control platform. The company reports use by units in France, Germany and Ukraine.",
+  "watch": "Do deployments expand from individual units to national procurement contracts?",
+  "url": "https://www.comand.ai/news/comand-ai-raises-%E2%82%AC32-million-series-a-to-scale-ai-native-command-and-control-platform-across-nato"
+ },
+ {
+  "name": "Alta Ares",
+  "country": "",
+  "tags": [
+   "Air Defense",
+   "Counter-UAS"
+  ],
+  "brief": "Alta Ares develops short-range air defence systems and has announced a partnership with Airbus Defence and Space.",
+  "watch": "Which partner controls customer support and follow-on sales?",
+  "url": "https://www.altaares.com/?c643dba4_page=1"
+ },
+ {
+  "name": "Stark Defence",
+  "country": "",
+  "tags": [
+   "Electronic Warfare",
+   "Drones"
+  ],
+  "brief": "STARK announced a research centre for electronic warfare, extending its work beyond unmanned platforms.",
+  "watch": "Which research projects secure a funded customer programme?",
+  "url": "https://stark-defence.com/en/news/from-the-battlefield-to-orbit"
+ },
+ {
+  "name": "Helsing",
+  "country": "",
+  "tags": [
+   "AI",
+   "Aircraft",
+   "Autonomous"
+  ],
+  "brief": "Helsing is developing CA-1 Europa, an autonomous combat aircraft. It remains a development programme.",
+  "watch": "Which milestones are backed by customer funding?",
+  "url": "https://helsing.ai/europa"
+ },
+ {
+  "name": "Cerbair",
+  "country": "",
+  "tags": [
+   "Counter-UAS",
+   "Electronic Warfare"
+  ],
+  "brief": "Cerbair specialises in detecting and identifying drones through their radio signals.",
+  "watch": "How often is Cerbair selected as a subsystem supplier rather than the primary contractor?",
+  "url": "https://www.cerbair.com/"
+ },
+ {
+  "name": "Anduril Industries",
+  "country": "",
+  "tags": [
+   "Software",
+   "C2",
+   "Autonomous"
+  ],
+  "brief": "Lattice connects Anduril products with equipment supplied by governments and third parties.",
+  "watch": "Will customers procure Lattice separately from Anduril hardware?",
+  "url": "https://www.anduril.com/"
+ },
+ {
+  "name": "Quantum Systems",
+  "country": "",
+  "tags": [
+   "UAS",
+   "ISR"
+  ],
+  "brief": "Quantum Systems supplies the Vector reconnaissance drone, selected under Germany’s FALKE procurement.",
+  "watch": "Are follow-on orders accompanied by local training and repair contracts?",
+  "url": "https://quantum-systems.com/wp-content/uploads/2025/07/QS_230927_PR_FALKE-Tender_BAAINBw_EN-1.pdf#page=2"
+ },
+ {
+  "name": "Safran",
+  "country": "",
+  "tags": [
+   "Engines",
+   "Aerospace"
+  ],
+  "brief": "Safran develops propulsion systems for commercial and military aircraft. Its role continues through engine support.",
+  "watch": "How does the mix of new engines and maintenance affect revenue?",
+  "url": "https://www.safran-group.com/group/profile/aircraft-propulsion"
+ },
+ {
+  "name": "Naval Group",
+  "country": "",
+  "tags": [
+   "Naval",
+   "Submarines"
+  ],
+  "brief": "The Scorpène submarine programme in India illustrates Naval Group’s approach to local construction with a partner shipyard.",
+  "watch": "Which support activities stay with the original designer after delivery?",
+  "url": "https://www.naval-group.com/sites/default/files/2021-11/PR_20211125_Commissioning%20of%20INS%20Vela.pdf#page=2"
+ },
+ {
+  "name": "MBDA",
+  "country": "",
+  "tags": [
+   "Air Defense",
+   "Missiles"
+  ],
+  "brief": "MBDA’s naval portfolio includes the ASTER family of air defence missiles.",
+  "watch": "Are new orders driven by additional ships or replenishment of existing stocks?",
+  "url": "https://www.mbda-systems.com/country-fr/mbda-aux-cotes-de-la-marine-nationale-pour-celebrer-ses-400-ans"
+ },
+ {
+  "name": "KNDS",
+  "country": "",
+  "tags": [
+   "Artillery",
+   "Land Systems"
+  ],
+  "brief": "CAESAR Mk II is the next generation of KNDS’s truck-mounted artillery system.",
+  "watch": "How much of each export order is manufactured locally?",
+  "url": "https://knds.com/fr/produits/systemes/caesar-mk-2"
+ },
+ {
+  "name": "Unseenlabs",
+  "country": "",
+  "tags": [
+   "Space",
+   "SIGINT",
+   "Maritime"
+  ],
+  "brief": "Unseenlabs uses satellites to locate radio emissions at sea and support maritime surveillance.",
+  "watch": "Are customers buying recurring area coverage or individual reports?",
+  "url": "https://unseenlabs.space/wp-content/uploads/2023/11/PR_BRO-10-et-BRO-11_UNSEENLABS.pdf#page=2"
+ },
+ {
+  "name": "Terma A/S",
+  "country": "",
+  "tags": [
+   "Radar",
+   "Maritime"
+  ],
+  "brief": "Terma’s SCANTER range supplies radar surveillance for maritime and other applications.",
+  "watch": "Which shipbuilders standardise on SCANTER across multiple vessels?",
+  "url": "https://www.terma.com//capabilities/radar-systems"
+ },
+ {
+  "name": "DroneShield",
+  "country": "",
+  "tags": [
+   "Counter-UAS",
+   "Software"
+  ],
+  "brief": "DroneShield combines radio sensing with software that brings together data from multiple sensors.",
+  "watch": "Do equipment sales generate recurring software subscriptions?",
+  "url": "https://www.droneshield.com/products-software"
+ },
+ {
+  "name": "Look Up",
+  "country": "France",
+  "tags": [
+   "Space",
+   "Radar"
+  ],
+  "brief": "Look Up provides space surveillance and tracks objects in orbit for defence and commercial users.",
+  "watch": "Which customers buy tracking data independently of the sensors?",
+  "url": "https://www.lookupspace.com/fr"
+ },
+ {
+  "name": "Aldoria",
+  "country": "France",
+  "tags": [
+   "Space",
+   "Analytics"
+  ],
+  "brief": "Aldoria maintains an orbital catalogue and offers monitoring services for satellite operators.",
+  "watch": "Can operators integrate alerts directly into fleet management software?",
+  "url": "https://www.aldoria.com/fr/surveillance-orbitale-avancee/"
+ },
+ {
+  "name": "Exotrail",
+  "country": "France",
+  "tags": [
+   "Space",
+   "Propulsion"
+  ],
+  "brief": "Exotrail’s spaceware Hall thrusters provide electric propulsion for satellites.",
+  "watch": "Which satellite platforms adopt the thruster as standard equipment?",
+  "url": "https://www.exotrail.com/product/hall-thrusters-spaceware"
+ },
+ {
+  "name": "Latitude",
+  "country": "France",
+  "tags": [
+   "Space",
+   "Launch"
+  ],
+  "brief": "Based in Reims, Latitude develops launch technology for the European space market.",
+  "watch": "What portion of launch demand is backed by firm bookings?",
+  "url": "https://www.latitude.eu/company/"
+ },
+ {
+  "name": "Aerospacelab",
+  "country": "Belgium",
+  "tags": [
+   "Space",
+   "Satellites"
+  ],
+  "brief": "Aerospacelab builds satellite platforms. Lockheed Martin selected the company and its US subsidiary as suppliers.",
+  "watch": "Does the initial selection lead to serial production?",
+  "url": "https://www.aerospacelab.com/blog/press-releases-1/aerospacelab-selected-by-lockheed-martin-for-satellite-platform-supply-37"
+ },
+ {
+  "name": "Isar Aerospace",
+  "country": "Germany",
+  "tags": [
+   "Launch",
+   "Space"
+  ],
+  "brief": "Isar Aerospace develops launch vehicles and has announced the start of series production.",
+  "watch": "How quickly can factory output translate into completed flights?",
+  "url": "https://isaraerospace.com/press/isar-aerospace-inaugurates-series-production-and-unveils-reusable-super-heavy-launcher"
+ },
+ {
+  "name": "Rocket Factory Augsburg",
+  "country": "Germany",
+  "tags": [
+   "Launch",
+   "Space"
+  ],
+  "brief": "Rocket Factory Augsburg develops launch vehicles and its own staged-combustion engines.",
+  "watch": "Can its launch schedule compete with shared flights on larger rockets?",
+  "url": "https://www.rfa.space/"
+ },
+ {
+  "name": "Schiebel",
+  "country": "Austria",
+  "tags": [
+   "UAS",
+   "Maritime"
+  ],
+  "brief": "Schiebel’s CAMCOPTER unmanned aircraft serve naval and land-based customers.",
+  "watch": "Which naval customers move from ship trials to fleet-wide purchases?",
+  "url": "https://schiebel.net/"
+ },
+ {
+  "name": "Windracers",
+  "country": "UK",
+  "tags": [
+   "UAS",
+   "Logistics"
+  ],
+  "brief": "Windracers offers ULTRA unmanned aircraft together with planning and flight services.",
+  "watch": "Do users prefer buying aircraft or contracting for a transport service?",
+  "url": "https://windracers.com/ultra/"
+ },
+ {
+  "name": "Novadem",
+  "country": "France",
+  "tags": [
+   "UAV",
+   "ISR"
+  ],
+  "brief": "France’s defence ministry selected Novadem’s NX70 compact drone for deployed units.",
+  "watch": "What portion of demand comes from replacing or upgrading existing fleets?",
+  "url": "https://novadem.com/download/Communiqu%C3%A9%20de%20Presse%20-%20Le%20MinArm%20fait%20le%20choix%20des%20NX70%20pour%20%C3%A9quiper%20ses%20soldats%20en%20OPEX.pdf#page=1"
+ },
+ {
+  "name": "Drone Volt",
+  "country": "France",
+  "tags": [
+   "Drones",
+   "Services"
+  ],
+  "brief": "Drone Volt builds professional drones and offers services for industrial customers.",
+  "watch": "How much revenue comes from repeat inspection work?",
+  "url": "https://www.dronevolt.com/fr/le-groupe-drone-volt/"
+ },
+ {
+  "name": "Seaber",
+  "country": "France",
+  "tags": [
+   "Naval",
+   "Autonomous"
+  ],
+  "brief": "Seaber develops compact autonomous underwater vehicles, including the RAVEN range.",
+  "watch": "Which customers need a fleet of vehicles rather than a single survey unit?",
+  "url": "https://seaber.fr/redefining-compact-auv-market.html"
+ },
+ {
+  "name": "Sinay",
+  "country": "France",
+  "tags": [
+   "Maritime",
+   "Analytics"
+  ],
+  "brief": "Caen-based Sinay provides maritime data tools including ship tracking by vessel name or identifier.",
+  "watch": "Which customers embed tracking data into their own software?",
+  "url": "https://sinay.ai/en/sinay-hub/vessel-tracking/"
+ },
+ {
+  "name": "Saildrone",
+  "country": "USA",
+  "tags": [
+   "Maritime",
+   "Autonomous"
+  ],
+  "brief": "Saildrone builds uncrewed surface vessels. Its Surveyor class supports ocean mapping and maritime observation.",
+  "watch": "Are multi-year survey services displacing vessel purchases?",
+  "url": "https://www.saildrone.com/news/new-saildrone-surveyor-usv"
+ },
+ {
+  "name": "Planet Labs",
+  "country": "USA",
+  "tags": [
+   "Imagery",
+   "Space"
+  ],
+  "brief": "Planet supplies Earth observation imagery and analysis tools to government customers.",
+  "watch": "Do contracts cover continuous monitoring or individual imagery requests?",
+  "url": "https://www.planet.com/industries/government/"
+ },
+ {
+  "name": "BlackSky",
+  "country": "USA",
+  "tags": [
+   "Imagery",
+   "Space"
+  ],
+  "brief": "BlackSky sells satellite imagery services, including reserved access to its Gen-3 constellation.",
+  "watch": "What share of demand comes from customers reserving capacity?",
+  "url": "https://blacksky.com/press-releases/blacksky-wins-expanded-seven-figure-gen-3-assured-contract-with-international-defense-partner/"
+ },
+ {
+  "name": "Capella Space",
+  "country": "USA",
+  "tags": [
+   "Space",
+   "Radar",
+   "Imagery"
+  ],
+  "brief": "Capella offers radar satellite imagery and secure data delivery for defence and intelligence customers.",
+  "watch": "Which customers buy imagery rather than a dedicated satellite system?",
+  "url": "https://www.capellaspace.com/industry/defense-intelligence"
+ },
+ {
+  "name": "HawkEye 360",
+  "country": "USA",
+  "tags": [
+   "Space",
+   "SIGINT"
+  ],
+  "brief": "RFGeo uses satellite measurements to locate sources of radio signals and present them as geospatial data.",
+  "watch": "Which mapping platforms distribute RFGeo as a standard data layer?",
+  "url": "https://www.he360.com/wp-content/uploads/HawkEye-360-RFGeo-Product-Sheet-May-2024.pdf#page=1"
+ },
+ {
+  "name": "Spire Global",
+  "country": "USA",
+  "tags": [
+   "Space",
+   "Analytics"
+  ],
+  "brief": "Spire processes satellite data for government, weather and aviation applications.",
+  "watch": "How much business comes from data subscriptions versus dedicated missions?",
+  "url": "https://spire.com/"
+ },
+ {
+  "name": "Dronetag",
+  "country": "Czech Republic",
+  "tags": [
+   "Drones",
+   "Sensors"
+  ],
+  "brief": "Dronetag builds Remote ID equipment and detection products for identifying drones in shared airspace.",
+  "watch": "Which markets require operators to retrofit existing aircraft?",
+  "url": "https://www.dronetag.com/index.html"
+ },
+ {
+  "name": "Electro Optic Systems",
+  "country": "Australia",
+  "tags": [
+   "Counter-UAS",
+   "Directed Energy"
+  ],
+  "brief": "EOS develops remote weapon systems and counter-drone products including high-energy lasers.",
+  "watch": "Which announced projects have entered funded production?",
+  "url": "https://eos-aus.com/defence/"
+ }
 ];
-
-export default function DefensePlayers() {
-  const [companies, setCompanies]         = useState([]);
-  const [loading, setLoading]             = useState(true);
-  const [error, setError]                 = useState(null);
-  const [search, setSearch]               = useState("");
-  const [filterCountry, setFilterCountry] = useState("all");
-  const [filterType, setFilterType]       = useState("all");
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [page, setPage]                   = useState(1);
-  const [profileName, setProfileName]     = useState(null);
-
-  useEffect(() => {
-    axios.get(`${API}/defense-players`)
-      .then(({ data }) => setCompanies(data))
-      .catch(() => setError("Failed to load company data."))
-      .finally(() => setLoading(false));
-  }, []);
-
-  // Remove subsidiaries: companies whose name starts with another company's name + space
-  // e.g. "Thales Netherlands" is filtered when "Thales" is also in the list
-  const baseCompanies = useMemo(() => {
-    const nameSet = new Set(companies.map((c) => c.name));
-    return companies.filter((c) => {
-      for (const parent of nameSet) {
-        if (parent !== c.name && c.name.startsWith(parent + " ")) return false;
-      }
-      return true;
-    });
-  }, [companies]);
-
-  // Apply type filter first, then country filter
-  const typeFiltered = useMemo(() => {
-    if (filterType === "listed")  return baseCompanies.filter(isListed);
-    if (filterType === "private") return baseCompanies.filter((c) => !isListed(c));
-    return baseCompanies;
-  }, [baseCompanies, filterType]);
-
-  const countryCounts = useMemo(() => {
-    const map = {};
-    typeFiltered.forEach((c) => { if (c.country) map[c.country] = (map[c.country] || 0) + 1; });
-    return Object.entries(map).sort((a, b) => b[1] - a[1]);
-  }, [typeFiltered]);
-
-  const maxCountryCount = useMemo(
-    () => countryCounts.reduce((m, [, n]) => Math.max(m, n), 0),
-    [countryCounts]
-  );
-
-  const players = useMemo(() => {
-    if (filterCountry === "all") return typeFiltered;
-    return typeFiltered.filter((c) => c.country === filterCountry);
-  }, [typeFiltered, filterCountry]);
-
-  const categorized = useMemo(() => {
-    const map = {};
-    MACRO_CATEGORIES.forEach((cat) => { map[cat.id] = []; });
-    players.forEach((c) => {
-      getCategories(c).forEach((catId) => { map[catId].push(c); });
-    });
-    return map;
-  }, [players]);
-
-  const isSearchActive = search.trim().length > 0;
-
-  const searchResults = useMemo(() => {
-    if (!isSearchActive) return [];
-    const q = search.toLowerCase();
-    return players.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.description || "").toLowerCase().includes(q) ||
-        (c.specializations || []).some((s) => s.toLowerCase().includes(q)) ||
-        (c.headquarters || "").toLowerCase().includes(q) ||
-        (c.country || "").toLowerCase().includes(q) ||
-        (c.ticker || "").toLowerCase().includes(q)
-    );
-  }, [players, search, isSearchActive]);
-
-  const totalSearchPages = Math.ceil(searchResults.length / PAGE_SIZE);
-  const paginatedSearch  = searchResults.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  useEffect(() => { setPage(1); }, [search, filterCountry, filterType]);
-
-  // KPI totals — computed on baseCompanies (subsidiaries excluded)
-  const allListed  = useMemo(() => baseCompanies.filter(isListed).length, [baseCompanies]);
-  const allPrivate = useMemo(() => baseCompanies.filter((c) => !isListed(c)).length, [baseCompanies]);
-  const allCountries = useMemo(() => new Set(baseCompanies.map((c) => c.country).filter(Boolean)).size, [baseCompanies]);
-  const totalEmployees = useMemo(() => baseCompanies.reduce((s, c) => s + (c.employees || 0), 0), [baseCompanies]);
-
-  const activeCategoryData = selectedCategory
-    ? MACRO_CATEGORIES.find((c) => c.id === selectedCategory)
-    : null;
-
-  return (
-    <div className="space-y-6 animate-fade-in">
-
-      {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-3xl font-bold text-slate-900 tracking-tight">Companies</h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Defence company directory — {baseCompanies.length} companies · listed &amp; private
-          </p>
-        </div>
-      </div>
-
-      {/* ── KPI Row ── */}
-      {!loading && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-white border-slate-200 shadow-sm">
-            <CardContent className="p-5 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center flex-shrink-0">
-                <Building2 className="w-5 h-5 text-blue-800" />
-              </div>
-              <div>
-                <p className="text-2xl font-mono font-bold text-slate-900">{baseCompanies.length}</p>
-                <p className="text-xs text-slate-500">Total companies</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-slate-200 shadow-sm">
-            <CardContent className="p-5 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center flex-shrink-0">
-                <BarChart2 className="w-5 h-5 text-blue-700" />
-              </div>
-              <div>
-                <p className="text-2xl font-mono font-bold text-slate-900">{allListed}</p>
-                <p className="text-xs text-slate-500">Publicly listed</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-slate-200 shadow-sm">
-            <CardContent className="p-5 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                <Lock className="w-5 h-5 text-slate-500" />
-              </div>
-              <div>
-                <p className="text-2xl font-mono font-bold text-slate-900">{allPrivate}</p>
-                <p className="text-xs text-slate-500">Private companies</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-slate-200 shadow-sm">
-            <CardContent className="p-5 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                <Globe className="w-5 h-5 text-slate-500" />
-              </div>
-              <div>
-                <p className="text-2xl font-mono font-bold text-slate-900">{allCountries}</p>
-                <p className="text-xs text-slate-500">Countries tracked</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* ── Search + Type filter ── */}
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input
-            placeholder="Company, ticker, specialization…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-sm border-slate-200"
-          />
-        </div>
-
-        {/* Type filter pills */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
-          {FILTER_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setFilterType(opt.value)}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                filterType === opt.value
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        {(search || filterCountry !== "all" || filterType !== "all") && (
-          <button
-            onClick={() => { setSearch(""); setFilterCountry("all"); setFilterType("all"); setSelectedCategory(null); }}
-            className="text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1.5 px-3 h-9 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
-          >
-            Reset
-          </button>
-        )}
-      </div>
-
-      {/* ── Body ── */}
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-3">
-          <div className="w-10 h-10 rounded-full border-4 border-slate-200 border-t-blue-800 animate-spin" />
-          <p className="text-sm text-slate-500">Loading companies…</p>
-        </div>
-      ) : error ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-2">
-          <Building2 className="w-10 h-10 text-rose-400" />
-          <p className="text-sm text-rose-600">{error}</p>
-        </div>
-      ) : (
-        <div className="flex gap-6 items-start">
-
-          {/* ── Country sidebar (desktop) ── */}
-          <div className="hidden md:block w-44 flex-shrink-0 sticky top-6">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">Countries</p>
-            <div className="flex flex-col gap-0.5 max-h-[calc(100vh-160px)] overflow-y-auto pr-0.5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300">
-              <button
-                onClick={() => setFilterCountry("all")}
-                className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
-                  filterCountry === "all"
-                    ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                }`}
-              >
-                <span>All countries</span>
-                <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
-                  filterCountry === "all" ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-400"
-                }`}>
-                  {players.length}
-                </span>
-              </button>
-              {countryCounts.map(([country, count]) => {
-                const iso = COUNTRY_ISO[country];
-                const active = filterCountry === country;
-                const barPct = maxCountryCount > 0 ? Math.round((count / maxCountryCount) * 100) : 0;
-                return (
-                  <button
-                    key={country}
-                    onClick={() => setFilterCountry(country)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                      active
-                        ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      {iso ? (
-                        <img
-                          src={`https://flagcdn.com/w20/${iso}.png`}
-                          alt={country}
-                          className="w-4 h-auto rounded-sm flex-shrink-0"
-                          onError={(e) => { e.target.style.display = "none"; }}
-                        />
-                      ) : (
-                        <Globe className="w-4 h-4 text-slate-300 flex-shrink-0" />
-                      )}
-                      <span className="text-[13px] leading-tight truncate">{country}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <div className="w-10 h-1 rounded-full bg-slate-100 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all ${active ? "bg-blue-400" : "bg-slate-300"}`}
-                          style={{ width: `${barPct}%` }}
-                        />
-                      </div>
-                      <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
-                        active ? "bg-blue-100 text-blue-800" : "bg-slate-100 text-slate-400"
-                      }`}>
-                        {count}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── Main content ── */}
-          <div className="flex-1 min-w-0">
-
-            {/* Mobile country chips */}
-            <div className="flex md:hidden gap-2 overflow-x-auto pb-2 mb-4 -mx-1 px-1">
-              <button
-                onClick={() => setFilterCountry("all")}
-                className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                  filterCountry === "all" ? "bg-blue-800 text-white border-blue-800" : "bg-white text-slate-600 border-slate-200"
-                }`}
-              >
-                All ({players.length})
-              </button>
-              {countryCounts.map(([country, count]) => {
-                const iso = COUNTRY_ISO[country];
-                const active = filterCountry === country;
-                return (
-                  <button
-                    key={country}
-                    onClick={() => setFilterCountry(country)}
-                    className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                      active ? "bg-blue-800 text-white border-blue-800" : "bg-white text-slate-600 border-slate-200"
-                    }`}
-                  >
-                    {iso && (
-                      <img
-                        src={`https://flagcdn.com/w20/${iso}.png`}
-                        alt={country}
-                        className="w-3.5 h-auto rounded-sm"
-                        onError={(e) => { e.target.style.display = "none"; }}
-                      />
-                    )}
-                    {country} ({count})
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Results count */}
-            <p className="text-xs text-slate-400 mb-3 px-0.5">
-              {isSearchActive
-                ? `${searchResults.length} result${searchResults.length !== 1 ? "s" : ""} for "${search}"`
-                : `${players.length} ${filterType !== "all" ? filterType : ""} companies${filterCountry !== "all" ? ` · ${filterCountry}` : ""}`}
-            </p>
-
-            {isSearchActive ? (
-              searchResults.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-24 gap-2">
-                  <Lock className="w-10 h-10 text-slate-200" />
-                  <p className="text-slate-400 text-sm">No companies match your search.</p>
-                  <button
-                    onClick={() => { setSearch(""); setFilterCountry("all"); setFilterType("all"); setSelectedCategory(null); }}
-                    className="mt-1 text-xs text-blue-700 hover:text-blue-900 font-medium underline underline-offset-2"
-                  >
-                    Clear search
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]">
-                    <div className="flex items-center gap-3 px-4 py-1.5 border-b border-slate-100 bg-slate-50/50">
-                      <div className="w-9 flex-shrink-0" />
-                      <div className="flex-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Company</div>
-                      <div className="w-28 text-[10px] font-semibold text-slate-400 uppercase tracking-wider text-right hidden sm:block">Valuation</div>
-                      <div className="w-3.5 flex-shrink-0" />
-                    </div>
-                    <div className="divide-y divide-slate-50">
-                      {paginatedSearch.map((c) => (
-                        <CompanyRow key={c.id || c.name} company={c} onClick={() => setProfileName(c.name)} />
-                      ))}
-                    </div>
-                  </div>
-                  <Pagination page={page} totalPages={totalSearchPages} total={searchResults.length} onChange={setPage} />
-                </>
-              )
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                  {MACRO_CATEGORIES.map((cat) => (
-                    <CategoryTile
-                      key={cat.id}
-                      category={cat}
-                      companies={categorized[cat.id] || []}
-                      isSelected={selectedCategory === cat.id}
-                      onSelect={() => setSelectedCategory((prev) => prev === cat.id ? null : cat.id)}
-                    />
-                  ))}
-                </div>
-
-                {selectedCategory && activeCategoryData && (categorized[selectedCategory] || []).length > 0 && (
-                  <ExpandedList
-                    category={activeCategoryData}
-                    companies={categorized[selectedCategory]}
-                    onCompanyClick={setProfileName}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      <CompanyProfileSheet name={profileName} onClose={() => setProfileName(null)} />
-    </div>
-  );
+const norm = s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const host = s=>s.split("/")[2].replace(/^www\./,"");
+const safe = s=>/^https?:\/\//i.test(s||"");
+function directory(data){
+  const map=new Map();
+  for(const p of data){
+    const key=norm(p.name);
+    if(!key) continue;
+    const old=map.get(key);
+    if(!old || (p.description||"").length>(old.description||"").length) map.set(key,p);
+  }
+  const combine=(p,r,i)=>{
+    const tags=[...new Set(r?.tags||p.specializations||[])];
+    const categories=MACRO_CATEGORIES.filter(c=>c.keywords.some(k=>[...tags,...(p.specializations||[])].some(t=>norm(t)===norm(k)))).map(c=>c.id);
+    const ticker=p.ticker||"";
+    const type=!ticker && p.is_public==null?"Unclassified":p.is_public===false||/priv/i.test(ticker)?"Unlisted":"Listed";
+    const name=r?.name||p.name;
+    const country=r?.country||p.country||"Other";
+    const brief=r?.brief||p.description||[country,...tags].join(" · ");
+    const terms=norm([name,country,ticker,...tags,...(p.specializations||[]),brief,...(p.aliases||[]),...(p.programs||[])].join(" "));
+    return {...p,name,country,brief,tags,categories,type,terms,r,rank:i,website:r?host(r.url):p.website};
+  };
+  const top=reports.map((r,i)=>{
+    const k=norm(r.name), p=map.get(k)||{};
+    map.delete(k);
+    return combine(p,r,i);
+  });
+  return top.concat([...map.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>combine(p,null,999)));
+}
+function Brand({p}){
+ return <div className="flex items-center gap-3 min-w-0">
+ <LogoWithFallback key={p.name} name={p.name} website={p.website} size={44}/>
+ <div className="min-w-0"><strong className="block leading-tight text-base text-slate-900 break-words">{p.name}</strong>
+ <span className="text-xs text-slate-500">{p.country}{p.type!=="Unclassified"&&" · "+p.type}</span></div></div>
+}
+function Brief({p,close,full,related,go}){
+ const ref=useRef(null);
+ const [news,setNews]=useState(null);
+ useEffect(()=>{
+   const el=ref.current;
+   el.showModal();
+   const prior=document.body.style.overflow;
+   document.body.style.overflow="hidden";
+   return ()=>{el.close();document.body.style.overflow=prior};
+ },[]);
+ useEffect(()=>{
+   let active=true;
+   axios.get(API+"/news/company",{params:{name:p.name,limit:4},timeout:9000})
+     .then(({data})=>{if(active)setNews(data.filter(a=>safe(a.url)&&a.title))})
+     .catch(()=>{if(active)setNews(false)});
+   return ()=>{active=false};
+ },[p.name]);
+ return <dialog ref={ref} aria-label={p.name+" brief"} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}} className="co-sheet">
+ <div className="bg-white">
+ <div className="sticky top-0 bg-white border-b px-5 py-4 flex justify-between items-center gap-2"><Brand p={p}/><button aria-label="Close brief" onClick={close} className="p-2 rounded-full bg-slate-100"><X size={18}/></button></div>
+ <div className="p-5 sm:p-7 space-y-6">
+ <section><h3>{p.r?"Company brief":"Directory overview · unreviewed"}</h3>
+ <p className="text-base leading-7 text-slate-800">{p.brief}</p>
+ {p.r?<a className="mt-3 inline-flex items-center gap-1 text-xs text-teal-800" target="_blank" rel="noopener noreferrer" href={p.r.url}>{host(p.r.url)} <ArrowUpRight size={14}/> · Checked 20 Dec 2026</a>:<p className="text-xs mt-3 text-slate-500">Historical profile. Check product and programme details with the company.</p>}</section>
+ {p.r?<section className="bg-teal-50 border-l-2 border-teal-600 p-4"><h3>Strategic question</h3><div className="text-teal-950 font-medium">{p.r.watch}</div></section>:p.programs?.length>0&&<section><h3>Programmes in the archive</h3>{p.programs.slice(0,5).join(" · ")}</section>}
+ <section><h3>Coverage in the news archive</h3>{news?.length?news.map((a,i)=><a href={a.url} target="_blank" rel="noopener noreferrer" className="block border-b py-2 hover:text-teal-700" key={i}><small className="block text-slate-500">{String(a.publishedAt||"").slice(0,10)} · {host(a.url)}</small>{a.title} ↗</a>):<span className="text-slate-500">{news===null?"Searching…":news===false?"Archive unavailable.":"No matching coverage in the archive."}</span>}</section>
+ {related.length>0&&<section><h3>Shared specialisations</h3>{related.map(c=><button key={c.name} className="w-full border-t py-3 flex items-center justify-between text-left" onClick={()=>go(c)}><Brand p={c}/><span className="text-xs text-teal-700">{c.tags.find(t=>p.tags.includes(t))}</span></button>)}</section>}
+ {p.id&&<button className="w-full rounded-lg bg-slate-900 text-white font-medium py-3" onClick={full}>Open full archive profile →</button>}
+ </div></div></dialog>
+}
+export default function DefensePlayers(){
+ const [params,setParams]=useSearchParams();
+ const [data,setData]=useState(null), [failed,setFailed]=useState(false),[full,setFull]=useState(null);
+ const [q,setQ]=useState(params.get("q")||""), [country,setCountry]=useState(""), [sector,setSector]=useState(""), [type,setType]=useState(""), [only,setOnly]=useState(false), [sort,setSort]=useState("featured"),[limit,setLimit]=useState(24);
+ useEffect(()=>{axios.get(API+"/defense-players",{timeout:30000}).then(r=>setData(r.data)).catch(()=>setFailed(true))},[]);
+ const all=useMemo(()=>directory(data||[]),[data]);
+ const countries=[...new Set(all.map(p=>p.country))].sort();
+ const active=all.find(p=>norm(p.name)===norm(params.get("company")));
+ function go(p){
+   const next=new URLSearchParams(params);
+   if(p)next.set("company",p.name); else next.delete("company");
+   setParams(next,{replace:!!params.get("company"),preventScrollReset:true});
+ }
+ const related=active?all.filter(c=>c!==active&&c.tags.some(t=>active.tags.includes(t))).slice(0,3):[];
+ const tokens=norm(q).split(" ");
+ const list=all.filter(p=>(!country||country===p.country)&&(!sector||p.categories.includes(sector))&&(!type||p.type===type)&&(!only||p.r)&&tokens.every(t=>p.terms.includes(t)));
+ if(sort==="az")list.sort((a,b)=>a.name.localeCompare(b.name));
+ else if(norm(q))list.sort((a,b)=>Number(norm(b.name).startsWith(norm(q)))-Number(norm(a.name).startsWith(norm(q))));
+ useEffect(()=>{setLimit(24)},[q,country,sector,type,only,sort]);
+ function reset(){setQ("");setType("");setSector("");setCountry("");setOnly(false);setSort("featured")}
+ return <div className="co-dir max-w-7xl mx-auto pb-12">
+ <style>{`
+ .co-dir{color:#15283c;font-size:14px}
+ .co-dir .eyebrow,.co-sheet h3{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0f766e;margin-bottom:8px}
+ .co-sheet{margin:auto 0 auto auto;width:min(100%,540px);max-width:100%;height:100dvh;max-height:100dvh;padding:0;border:0;color:#253849;font-size:14px;overscroll-behavior:contain}
+ .co-sheet::backdrop{background:#07192e66}
+ .co-dir select,.co-dir .lookup{border:1px solid #d5dfe6;background:white;padding:10px 12px;border-radius:8px;min-width:0;font-size:13px}
+ .co-dir .lookup input{background:transparent;outline:none;width:100%;min-width:0;font-size:16px}
+ .co-dir .lookup:focus-within{border-color:teal}
+ .co-dir .company{display:flex;flex-direction:column;text-align:left;background:white;border:1px solid #dae2ea;border-radius:13px;padding:20px;gap:15px;transition:border-color .15s,box-shadow .15s}
+ .co-dir .company:hover{border-color:#549990;box-shadow:0 6px 20px #1739590d}
+ .co-dir .company p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;line-height:1.55;color:#42566a;font-size:14px}
+ .co-dir button:focus-visible,.co-sheet button:focus-visible{outline:2px solid teal;outline-offset:2px}
+ `}</style>
+ <header className="flex flex-wrap items-end justify-between gap-4 mb-5">
+ <div><div className="eyebrow">Industry intelligence</div><h1 className="font-heading text-3xl font-bold tracking-tight">Companies</h1></div>
+ <div className="flex items-center gap-5">{[[all.length,"Profiles"],[countries.length,"Markets"],[reports.length,"Sourced briefs"]].map(([n,label])=><div key={label} className="border-l pl-4"><b className="text-xl">{data?n:"–"}</b><div className="text-xs text-slate-500">{label}</div></div>)}</div></header>
+ <div className="grid gap-2 grid-cols-2 lg:grid-cols-5">
+ <label className="lookup col-span-2 flex items-center gap-2"><Search size={18}/><input aria-label="Search companies" placeholder="Company, product, technology…" value={q} onChange={e=>setQ(e.target.value)}/>{q&&<button aria-label="Clear search" onClick={()=>setQ("")}><X size={15}/></button>}</label>
+ <select aria-label="Market" value={country} onChange={e=>setCountry(e.target.value)}><option value="">All markets</option>{countries.map(c=><option key={c}>{c}</option>)}</select>
+ <select aria-label="Sector" value={sector} onChange={e=>setSector(e.target.value)}><option value="">All sectors</option>{MACRO_CATEGORIES.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
+ <select className="col-span-2 lg:col-span-1" aria-label="Listing" value={type} onChange={e=>setType(e.target.value)}><option value="">All listing types</option><option>Listed</option><option>Unlisted</option><option>Unclassified</option></select>
+ </div>
+ <div className="flex items-center justify-between flex-wrap py-4 gap-3 text-xs">
+ <div className="flex items-center gap-3 flex-wrap"><button aria-pressed={only} onClick={()=>setOnly(!only)} className={"rounded-full px-3 py-2 font-semibold "+(only?"bg-teal-800 text-white":"bg-teal-50 text-teal-800 border border-teal-200")}>{only?"✓ ":""}Sourced briefs only</button>
+ <span aria-live="polite">{data||failed?list.length+" results":"Loading…"}</span>{(country||type||q||sector||only)&&<button onClick={reset} className="underline">Reset</button>}</div>
+ <select value={sort} aria-label="Sort companies" onChange={e=>setSort(e.target.value)}><option value="featured">Featured first</option><option value="az">Name A–Z</option></select></div>
+ {failed&&<p role="alert">Archive unavailable. Showing the editorial selection only.</p>}
+ {data&&!list.length&&<button className="p-6 underline" onClick={reset}>No matches. Clear filters</button>}
+ <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+ {(data||failed)&&list.slice(0,limit).map(p=><button key={p.name} onClick={()=>go(p)} className="company">
+ <div className="flex items-center gap-2 w-full justify-between"><Brand p={p}/><ArrowRight size={17} className="shrink-0 text-slate-400"/></div>
+ <p>{p.brief}</p>
+ <div className="mt-auto flex flex-wrap gap-1">{p.tags.slice(0,3).map(t=><span className="text-xs text-slate-600 rounded bg-slate-100 px-2 py-1" key={t}>{t}</span>)}</div>
+ <div className="border-t w-full pt-3 flex justify-between text-xs items-center gap-2"><span className={p.r?"font-semibold text-teal-700":"text-slate-500"}>{p.r?"Sourced brief":"Directory overview"}</span><span className="text-slate-500 truncate">{p.r?host(p.r.url):"Unreviewed"}</span></div>
+ </button>)}</div>
+ {list.length>limit&&<button className="block mx-auto my-6 rounded-lg border px-6 py-3 bg-white" onClick={()=>setLimit(limit+24)}>Show more · {list.length-limit} remaining</button>}
+ {active&&(data||failed)&&<Brief key={active.name} p={active} go={go} related={related} close={()=>go(null)} full={()=>{setFull(active.name);go(null)}}/>}
+ <CompanyProfileSheet name={full} onClose={()=>setFull(null)}/>
+ </div>
 }
