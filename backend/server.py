@@ -6,6 +6,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import quality
+import issuers
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
@@ -3025,6 +3026,10 @@ async def health():
 async def quality_report():
     return await quality.report(db)
 
+@api_router.get("/desk")
+async def desk():
+    return await issuers.briefing(db)
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -3673,6 +3678,8 @@ async def startup_event():
         # First run 10 minutes after startup — avoids hammering APIs at boot
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=10),
     )
+    scheduler.add_job(issuers.refresh,"interval",hours=6,args=[db],id="issuer_refresh",
+                      next_run_time=datetime.now(timezone.utc)+timedelta(seconds=10),misfire_grace_time=120)
     scheduler.start()
     logger.info("Schedulers started — news at 01:00/07:00/13:00/19:00 UTC, Breaking Intel clear +5 min, M&A every 6 h, company news every 6 h (first run +10 min)")
 
