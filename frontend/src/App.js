@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 // Pages
 import Layout from "@/components/Layout";
+import Desk from "@/pages/Desk";
 import Home from "@/pages/Home";
 import Announcements from "@/pages/Announcements";
 import MAActivity from "@/pages/MAActivity";
@@ -119,7 +120,9 @@ function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Layout />}>
-            <Route index element={<MarketData />} />
+            <Route index element={<Desk />} />
+            <Route path="markets" element={<Desk market />} />
+            <Route path="explore" element={<MarketData />} />
             <Route path="home" element={<Home />} />
             <Route path="announcements" element={<Announcements />} />
             <Route path="ma-activity" element={<MAActivity />} />
