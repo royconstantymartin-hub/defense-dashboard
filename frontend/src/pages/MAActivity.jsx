@@ -790,11 +790,12 @@ const CONFIDENCE_STYLE = {
   low:    { dot: "bg-slate-400",   text: "text-slate-500",   label: "Low" },
 };
 function ConfidenceBadge({ activity }) {
+  if (activity?.verification_status === "legacy_unverified") return <span title="No dated review on file" className="text-xs text-amber-800">Review undated</span>;
   const level = activity?.confidence || (activity?.verification_status === "human_verified" ? "high" : null);
   if (!level || !CONFIDENCE_STYLE[level]) return null;
   const cfg = CONFIDENCE_STYLE[level];
   const verified = activity?.verification_status === "human_verified";
-  const title = `Confidence: ${cfg.label}${verified ? " · human-verified" : " · auto-extracted"}`
+  const title = `Confidence: ${cfg.label}${verified ? " · human-verified" : " · source status available in details"}`
     + (activity?.confidence_score != null ? ` (${activity.confidence_score})` : "");
   return (
     <span title={title}
@@ -3618,6 +3619,7 @@ export default function MAActivity() {
 
   return (
     <div data-testid="ma-activity-page" className="space-y-5 animate-fade-in">
+      <div className="bg-amber-50 text-amber-950 rounded-lg text-sm p-3">Research archive · Undated reviews are provisional. Unreviewed automatic matches and records without a direct source are separated from the feed. <a className="underline" href="/#quality">Review queue</a></div>
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
