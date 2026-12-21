@@ -142,6 +142,65 @@ const photos={
 // Each entry binds a catalogue name to one Commons file, its author,
 // licence and optional scope. Never infer the asset from a search result.
 const mediaRows = [
+["Suffren-class Submarine","d/d1/2020_MTLN_182_A_001_043_Suffren.jpg","Marine nationale · 10 Oct 2020","LO","Suffren · Off Toulon, 2020"],
+["Ground Master 400","7/7f/Thales_GM400_Alpha_Dutch_Air_Force.png","Dutch Ministry of Defence · Author unknown","by-sa/4.0","GM400 Alpha · Family reference"],
+["Quantum Systems Vector","0/06/QS_Vector_REPMUS.jpg","Quantum Systems","CC0",null],
+["THAAD","a/ab/THAAD_Launcher.jpg","US Army","PD","THAAD · Launcher"],
+["Mistral-class LHD","5/5f/French_Navy_ship_Mistral_moored_at_the_port,_Quebec_City.jpg","Wilfredo Rodríguez","CC0","Mistral · L9013"],
+["Charles de Gaulle","4/42/Charles_de_Gaulle(R-91)2005.jpg","U.S. Navy photo by Photographer's Mate 3rd Class Randall Damm","PD","Charles de Gaulle · R91"],
+["Type 10 Hitomaru","3/38/JGSDF_Type10_tank_20120527-12.JPG","Los688","CC0",null],
+["F-16 Block 70/72","e/e8/122nd_Fighter_Wing_pilot_delivers_Slovakia's_first_F-16s_(8549602).jpg","U.S. Air National Guard photo by Tech. Sgt. David Sherman","PD","F-16C · Block 70"],
+["Taurus KEPD 350","2/2e/Taurus_KEPD_350_(recortada).jpg","SKopp + Sorruno","by-sa/3.0","Taurus KEPD 350 · Underwing view"],
+["AS-90 Braveheart","9/98/AS90_Self_Propelled_Gun_(3665363061).jpg","Simon Q from United Kingdom","by/2.0",null],
+["PrSM (Precision Strike Missile)","a/a5/Premier_tir_du_PrSM,_10_décembre_2019.jpg","US Army","PD","PrSM · Flight test"],
+["Watchkeeper WK450","c/ce/WATCHKEEPER.JPG","Bthebest","by-sa/3.0",null],
+["Arleigh Burke Flight III","d/dd/USS_Jack_H._Lucas.jpg","Mass Communication Specialist 1st Class Armando Gonzales","PD","USS Jack H. Lucas · Rendering"],
+["Le Triomphant-class","0/0b/S619.Le_Terrible.wmt.jpg","Wmeinhart","by-sa/3.0","Le Terrible · S619"],
+["Trophy APS","3/37/Trophy_APS_-_operational.jpg","Israel Defense Forces / NatanFlayer","by-sa/2.0","Trophy · Installed on vehicle"],
+["Bradley M2A4","7/79/M2A4_Bradley_(4).jpg","Calab Franklin","PD",null],
+["Constellation-class Frigate","2/25/Artist_rendering_of_USS_Constellation_(FFG-62).jpg","United States Navy","PD","USS Constellation · Rendering"],
+["Type 23 Frigate","a/a4/US_Navy_020612-N-9407M-518_British_frigate_HMS_Richmond_(F-239)_launches_an_AGM-84A_\"Harpoon\"_missile.jpg","U.S. Navy photo by Photographer’s Mate 2nd Class Isaac Merriman.","PD","HMS Richmond · Type 23"],
+["VBMR Serval (Light)","8/80/Armée_de_terre_-_VBMR-L_Serval_(14_juillet_2023).jpg","Kevin.B","by-sa/4.0",null],
+["Taigei-class Submarine","5/5f/JS_Taigei（SS-513）.jpg","海上自衛隊","by/4.0",null],
+["Z-10 Fierce Thunderbolt","7/75/Changhe_WZ-10.jpg","Peng Chen","by-sa/2.0",null],
+["Delta IV SSBN (Pr.667BDRM)","a/ab/K-18_Karelia_(submarine,_1989).jpg","Mil.ru","by/4.0",null],
+["J-10C Firebird","0/03/J-10C_at_Changchun_Air_Show_20250921.jpg","颐园居","by-sa/4.0",null],
+["GJ-11 'Sharp Sword'","a/a4/GJ-11_at_Airshow_China_Zhuhai_2021.jpg","Infinty 0","by-sa/4.0","GJ-11 · Exhibition display"],
+["Type 15 (ZTQ-15)","7/75/Type_15_tank_20221020.jpg","颐园居","by-sa/4.0",null],
+["Fennek (Spähpanzer)","8/8d/SpW_Fennek_1A4_JFST_Viereck_2024.JPG","Boevaya mashina","by-sa/3.0/de","Fennek 1A4 · JFST"],
+["KF-21 Boramae","e/e5/2024-09-25_KF-21_Boramae_001.jpg","Rhk111","by-sa/4.0","KF-21 · Scale model"],
+["Type 26 Frigate","a/af/HMS_Glasgow_under_construction_in_Govan.jpg","© Crown copyright · UK MOD","OGL","HMS Glasgow · Under construction"],
+["FREMM Frigate","3/33/French_frigate_Provence_(D652)_underway_in_the_Indian_Ocean_on_21_May_2019_(190521-N-VA840-0064).JPG","U.S. Navy photo by Mass Communication Specialist 1st Class Leonard Adams","PD","Provence · FREMM D652"],
+["Horizon-class Frigate","9/97/French_destroyer_Forbin_(D620)_underway_in_the_Arabian_Sea_on_31_May_2009_(090531-N-9988F-406).jpg","Mass Communication Specialist 2nd Class Rafael Figueroa Medina, U.S. Navy","PD","Forbin · Horizon D620"],
+["ARCHER 155mm","a/a7/Archer_Artillery_System.jpg","KyūMaruOtami","by/4.0",null],
+["Namer APC","3/38/Namer-latrun-3.jpg","Bukvoed","by/4.0",null],
+["AV-8B Harrier II","d/d1/US_Navy_050507-N-0295M-035_An_AV-8B_Harrier_II_takes_off_vertically_during_its_flight_demonstration_at_the_2005_Marine_Corps_Air_Station_Cherry_Point_air_show.jpg","U.S. Navy photo by Photographer's Mate 2nd Class Daniel J. McLain","PD",null],
+["Type 055 Destroyer","2/21/PLANS_Nanchang_(DDG-101)_20211021.jpg","日本防衛省・統合幕僚監部","by/4.0","Nanchang · Type 055"],
+["AW101 Merlin HM2","c/c2/Royal_Navy_Merlin_HM2_Crowsnest_ASaC.jpg","© Crown copyright · UK MOD","OGL","Merlin HM2 · Crowsnest"],
+["Gotland-class Submarine","9/99/HMS_Gotland_SD.jpg","U.S. Navy photo by Lt. Cmdr. Peter Ostbring","PD","HMS Gotland"],
+["Isaac Peral-class Submarine","4/4b/20231229_-_Isaac_Peral_en_el_puerto_de_Cartagena_(cropped).jpg","Ismael Olea","by/4.0","Isaac Peral · S-81"],
+["Rubis-class SSN","b/b1/SNA_Saphir.JPG","Marine nationale/Christophe Géral","by-sa/3.0","Saphir · Rubis class"],
+["Oscar II SSGN (Pr.949A)","5/57/K-186_Omsk_in_2025.jpg","Mil.ru","by/4.0","Omsk · Project 949A"],
+["Type 99A (ZTZ-99A)","2/27/ZTZ-99A_MBT_20170716.jpg","Tyg728","by-sa/4.0",null],
+["CENTAURO II B2 (VBC-120)","4/47/Italian_Army_-_Cavalry_School_Centauro_II_tank_destroyers.jpg","www.esercito.difesa.it","by/2.5",null],
+["Virginia-class Submarine","f/f1/USS_Virginia_(attack_submarine).JPG","Tommy Stack · English Wikipedia","by-sa/3.0","USS Virginia · SSN-774"],
+["Astute-class Submarine","b/be/US_Navy_111128-N-NK458-064_The_Royal_Navy_submarine_HMS_Astute_(S119)_arrives_at_Naval_Station_Norfolk.jpg","U.S. Navy photo by Mass Communication Specialist 1st Class Todd A. Schaffer","PD","HMS Astute · S119"],
+["Leclerc","f/f7/Leclerc-IMG_1744-b.jpg","Rama","by-sa/2.0/fr",null],
+["Gerald R. Ford-class","b/b2/USS_Gerald_R._Ford_(CVN-78)_underway_on_8_April_2017.JPG","U.S. Navy photo by Mass Communication Specialist 2nd Class Ridge Leoni","PD","USS Gerald R. Ford · CVN-78"],
+["Queen Elizabeth-class","7/78/HMS_Queen_Elizabeth_(R08).jpg","Nick Goodrum","by/2.0","HMS Queen Elizabeth · R08"],
+["Starstreak HVM","9/9a/Starstreak_missile_mockup.jpg","Max Smith","PD","Starstreak · Exhibition model"],
+["KSS-III Submarine","e/e7/260621-N-DP708-1005_ROKS_Dosan_ahn_Chang-ho_(SS-083)_arrives_at_Pearl_Harbor-Hickam_for_RIMPAC_2026.jpg","U.S. Navy photo by Mass Communication Specialist 2nd Class Analice Baker","PD","ROKS Dosan Ahn Changho · SS-083"],
+["F-2 Viper Zero","3/3d/JASDF_F-2A_tsuiki_20121028_110852.jpg","Amayagan","CC0","Mitsubishi F-2A"],
+["H-6K/N Badger","6/6b/Xian_H-6K.jpg","Andrei Shmatko","by-sa/4.0","H-6K"],
+["Elbit Hermes 450","b/be/Herme_450_UAV.jpg","rhk111","by-sa/4.0","Hermes 450 · Full-size mock-up"],
+["IAI Heron 1 (Machatz-1)","5/5e/IAI_Heron_1_in_flight_1.JPEG","SSGT REYNALDO RAMON, USAF","PD","IAI Heron 1 · In flight"],
+["Gepard VSHORAD (Ukraine-deployed)","9/99/Gepard_1a2_overview.jpg","Hans-Hermann Bühling","by-sa/3.0","Gepard 1A2 · Family reference"],
+["VBL (Véhicule Blindé Léger)","9/9d/French_VBL_DSC00823.jpg","David Monniaux","by-sa/1.0",null],
+["J-11/J-11B Flanker-L","d/dc/J-11B_at_China's_Air_Force_Aviation_Open_Day_20250921.jpg","颐园居","by-sa/4.0","J-11B"],
+["Harfang MALE","d/db/DRONE_HARFANG_01.JPG","Calips","by-sa/3.0",null],
+["CH-5 Rainbow (Caihong-5)","e/ec/CH-5_at_Airshow_China_Zhuhai_2022.jpg","Infinty 0","by-sa/4.0","CH-5 · Exhibition display"],
+["Airbus SIRTAP","e/e7/AIRBUS_SIRTAP_(scale_model)_right_front_view_at_JGSDF_Camp_Akeno_November_22,_2025.jpg","Hunini","by-sa/4.0","SIRTAP · Scale model"],
+["AGM-158 JASSM-ER","f/fc/Agm-158_JASSM.jpg","U.S. Air Force","PD","JASSM · Variant unspecified"],
  ["Ground Master 200","b/b0/Thales_Ground_Master_GM200_ILA-2018.jpg","Boevaya mashina","by-sa/3.0","GM200 · Radar on carrier"],
  ["Schiebel Camcopter S-100","6/60/Schiebel_CAMCOPTER_S-100.jpg","User:Stahlkocher","by-sa/3.0",null],
  ["Windracers ULTRA","c/cb/Windracers_ULTRA_drone.jpg","Doctordigital","PD",null],
@@ -370,8 +429,8 @@ for(const [name,path,author,terms,scope] of mediaRows){
  const label=scope||name;
  photos[name]={src:root+"thumb/"+loc+"/960px-"+file,original:root+loc,
   source:commons+file,alt:label,label,credit:author+(free?" · "+(type==="PD"?"Public domain":"CC0"):""),
-  license:free?null:"https://creativecommons.org/licenses/"+terms+"/",
-  terms:free?null:"CC "+type.toUpperCase()+" "+version+(region?" "+region.toUpperCase():"")};
+  license:terms==="LO"?"https://www.etalab.gouv.fr/licence-ouverte-open-licence":terms==="OGL"?"https://www.nationalarchives.gov.uk/doc/open-government-licence/version/1/":free?null:"https://creativecommons.org/licenses/"+terms+"/",
+  terms:terms==="LO"?"Licence Ouverte 2.0":terms==="OGL"?"OGL 1.0":free?null:"CC "+type.toUpperCase()+" "+version+(region?" "+region.toUpperCase():"")};
 }
 const manufacturerReferences={"Type 26 Frigate":"https://www.baesystems.com/en-aus/insight/hunter","ARCHER 155mm":"https://www.baesystems.com/en-us/product/archer","Dreadnought-class Submarine":"https://www.baesystems.com/en/article/major-contract-funds-new-nuclear-deterrent-submarines","Aeronautics Orbiter 4":"https://aeronautics-sys.com/systems/orbiter-4/","Airbus SIRTAP":"https://www.airbus.com/en/products-services/defence/uas/sirtap"};
 const manufacturerMedia = [
@@ -422,12 +481,48 @@ const manufacturerMedia = [
 for(const [name,src,source,credit,label] of manufacturerMedia){
  photos[name]={src,source,credit,label,alt:label,manufacturerImage:true};
 }
+photos["Suffren-class SSN (Barracuda programme)"]=photos["Suffren-class Submarine"];
+photos["PrSM Precision Strike Missile"]=photos["PrSM (Precision Strike Missile)"];
+photos["AGM-158B JASSM-ER"]=photos["AGM-158 JASSM-ER"];
 photos["VL MICA"]=photos["VL-MICA"];
 photos["AeroVironment Switchblade 300"]=photos["Switchblade 300"];
 const featureOrder = new Map(["F-35 Lightning II","Rafale F4","Leopard 2A7+","CAESAR","Eurofighter Typhoon","MQ-9 Reaper","Iron Dome","Patriot PAC-3","F-22 Raptor","A400M Atlas","K2 Black Panther","M1A2 Abrams SEPv3","B-21 Raider","AH-64E Apache Guardian","VBMR Griffon","Jaguar EBRC","Patroller MALE","Helsing HX-2","TRML-4D","AN/APG-81 AESA Radar","RBE2-AA AESA","Toutatis","Black Hornet 4 (PRS-IV)","Challenger 3","Switchblade 300","Switchblade 600","Schiebel Camcopter S-100","Ground Master 200","Charles de Gaulle","ARCHER 155mm","AS21 Redback IFV","Delair DT-26","DeltaQuad Evo","Tekever AR3 StormShroud","MQ-9B SeaGuardian","Oerlikon Skyshield","UVision Hero-120","Red Cat Black Widow","Airbus SIRTAP","Sea Ceptor (CAMM)","CAMM-ER","Mistral MANPADS","AN/TPY-2","JLTV","Luna NG Tactical UAS","Sky-Watch RQ-35 Heidrun","Saab / UMS Skeldar V-200","Aeronautics Orbiter 4","THeMIS C-UAS","SCANTER 5502 / 5602","DroneSentry-C2 Enterprise","Skydweller (Solar HALE)","RFA ONE","CA-1 Europa"].map((name,index)=>[name,index]));
 function featuredFirst(items){
  return [...items].sort((a,b)=>(featureOrder.get(a.name)??Infinity)-(featureOrder.get(b.name)??Infinity));
 }
+
+// Only editorial aliases of the same model belong here. Keep distinct variants separate.
+const sameModel = [["Switchblade 600","AeroVironment Switchblade 600"],["Eurodrone MALE","Eurodrone (MALE RPAS)"],["PrSM (Precision Strike Missile)","PrSM Precision Strike Missile"],["Meteor BVR Missile","Meteor BVRAAM"],["AGM-158B JASSM-ER","AGM-158 JASSM-ER"],["VL-MICA","VL MICA"],["Storm Shadow / SCALP EG","SCALP/Storm Shadow"],["NSM Naval Strike Missile","NSM (Naval Strike Missile)"],["Gowind-class Corvette","Gowind Corvette"],["Switchblade 300","AeroVironment Switchblade 300"],["LRASM AGM-158C","LRASM"],["Suffren-class SSN (Barracuda programme)","Suffren-class Submarine"]];
+function groupModels(items){
+ const groups = new Map(), keys = new Map();
+ for(const group of sameModel)for(const name of group)keys.set(name,group[0]);
+ for(const item of items){
+   const key=keys.get(item.name)||item.name;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(item);
+ }
+ return [...groups].map(([key,records])=>{
+   const score=p=>(FLAGSHIP_PRODUCTS[p.name]?16:0)+(p.summary?8:0)+(photos[p.name]?4:0)+(p.name===key?2:0)+(p.source_url?1:0);
+   const main=records.reduce((a,b)=>score(b)>score(a)?b:a);
+   return {...main,aliases:records.filter(p=>p!==main)};
+ });
+}
+function byName(products,name){
+ return products.find(p=>p.name===name||p.aliases?.some(a=>a.name===name));
+}
+const cleanText=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function matchQuery(item,search){
+ const words=cleanText(search).split(" ");
+ const rows=[item,...(item.aliases||[])];
+ const text=cleanText(rows.flatMap(p=>[p.name,p.manufacturer,p.company,p.category,p.product_type,p.role,p.summary,p.status]).join(" "));
+ const models=rows.map(p=>cleanText(p.name).replace(/ /g,""));
+ const compact=words.join("");
+ if(words.length<=3 && /^[a-z]{1,6}\d+[a-z]*$/.test(compact)){
+   return models.some(n=>new RegExp(compact+"(?![0-9])").test(n));
+ }
+ return words.every(t=>text.includes(t)||models.some(n=>n.includes(t)));
+}
+
 function PhotoCredit({item}){
  const photo=photos[item.name];
  if(!photo)return null;
@@ -495,7 +590,7 @@ export default function Products() {
   const [usage,setUsage]=useState("");
   const [sourced,setSourced]=useState(false);
   const [unavailable,setUnavailable]=useState(false);
-  const manufacturers=[...new Set(products.flatMap(p=>[p.manufacturer,p.company]).filter(Boolean).concat(new URLSearchParams(location.search).get("manufacturer")||[]).filter(n=>n!=="all"))].sort((a,b)=>a.localeCompare(b));
+  const manufacturers=[...new Set(products.flatMap(p=>[p,...p.aliases].flatMap(a=>[a.manufacturer,a.company])).filter(Boolean).concat(new URLSearchParams(location.search).get("manufacturer")||[]).filter(n=>n!=="all"))].sort((a,b)=>a.localeCompare(b));
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedManufacturer, setSelectedManufacturer] = useState(() => {
     const params = new URLSearchParams(location.search);
@@ -528,9 +623,9 @@ const goToCompanyProfile = (e, manufacturer) => {
     const fetchProducts = async () => {
       try {
         const response = await axios.get(`${API}/products`);
-        setProducts(featuredFirst(catalogue(response.data)));
+        setProducts(featuredFirst(groupModels(catalogue(response.data))));
       } catch (error) {
-        setUnavailable(true);setProducts(featuredFirst(catalogue([])));
+        setUnavailable(true);setProducts(featuredFirst(groupModels(catalogue([]))));
       } finally {
         setLoading(false);
       }
@@ -541,7 +636,7 @@ const goToCompanyProfile = (e, manufacturer) => {
   useEffect(()=>{
     const item=new URLSearchParams(location.search).get("item");
     if(item&&products.length){
-      const match=products.find(p=>p.name===item);
+      const match=byName(products,item);
       if(match)setSelectedProduct(match);
     }
   },[location.search,products]);
@@ -569,18 +664,10 @@ const goToCompanyProfile = (e, manufacturer) => {
     }
 
     if (selectedManufacturer !== "all") {
-      filtered = filtered.filter(p => matches(p,selectedManufacturer));
+      filtered = filtered.filter(p => [p,...p.aliases].some(a=>matches(a,selectedManufacturer)));
     }
 
-    if (searchTerm) {
-      const clean=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
-      const parts=clean(searchTerm).split(" ");
-      filtered=filtered.filter(p=>{
-        const text=clean([p.name,p.manufacturer,p.company,p.category,p.product_type,p.role,p.summary,p.status].join(" "));
-        return parts.every(t=>text.includes(t));
-      });
-    }
-
+    if(searchTerm)filtered=filtered.filter(p=>matchQuery(p,searchTerm));
     setFilteredProducts(filtered);
     setCurrentPage(1);
   }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products,sourced,illustrated,usage]);
@@ -774,7 +861,7 @@ const goToCompanyProfile = (e, manufacturer) => {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input
-            placeholder="Search by product, company or use…"
+            placeholder="Search model, alias or company…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
@@ -1120,6 +1207,7 @@ const goToCompanyProfile = (e, manufacturer) => {
               {/* Title + manufacturer */}
               <div>
                 <h2 className="font-heading text-xl font-bold text-slate-900 leading-tight">{selectedProduct.name}</h2>
+                {!!selectedProduct.aliases?.length&&<p className="text-sm text-slate-500 mt-1">Also listed as {selectedProduct.aliases.map(a=>a.name).join(" · ")}</p>}
                 <button
                   onClick={(e) => goToCompanyProfile(e, selectedProduct.manufacturer)}
                   className="flex items-center gap-2 mt-2 group text-left bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 rounded-lg px-2.5 py-1.5 transition-all"
@@ -1258,7 +1346,7 @@ const goToCompanyProfile = (e, manufacturer) => {
         credit={flagshipEntry&&<PhotoCredit item={flagshipEntry.product}/>} 
         onClose={() => setFlagshipOpen(false)}
         onNavigateToProduct={(name) => {
-          const p = products.find(p => p.name === name);
+          const p = byName(products,name);
           if (p) {
             setFlagshipOpen(false);
             const detail = FLAGSHIP_PRODUCTS[p.name];
