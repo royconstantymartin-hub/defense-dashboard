@@ -2,6 +2,7 @@ import { Outlet, Link, useLocation } from "react-router-dom";
 import { useAuth, API } from "@/App";
 import axios from "axios";
 import {
+  FileText,
   Activity,
   Globe,
   Package,
@@ -33,6 +34,7 @@ const navItems = [
   { path: "/home", icon: Rss, label: "News & catalysts" },
   { path: "/markets", icon: TrendingUp, label: "Markets" },
   { path: "/announcements", icon: Activity, label: "Programme events" },
+  { path: "/contracts", icon: FileText, label: "Contract tracker" },
   { path: "/ma-activity", icon: Handshake, label: "M&A & investment" },
   { path: "/private-players", icon: Lock, label: "Companies" },
   { path: "/expenditures", icon: Globe, label: "Countries & programmes" },
