@@ -8,7 +8,7 @@ export function matchesBand(usd,b){
 export function money(usd){
  return usd>0?"$"+(usd>=1e9?(usd/1e9).toFixed(1)+"B":(usd/1e6).toFixed(1)+"M"):"";
 }
-const alias={"rtx corporation":"rtx","raytheon technologies":"rtx","l3harris":"l3harris technologies","the boeing company":"boeing","airbus group":"airbus","kongsberg":"kongsberg gruppen","leonardo spa":"leonardo","kratos defense security solutions":"kratos defense","huntington ingalls industries":"huntington ingalls"};
+const alias={"leidos holdings":"leidos","avon protection":"avon","rtx corporation":"rtx","raytheon technologies":"rtx","l3harris":"l3harris technologies","the boeing company":"boeing","airbus group":"airbus","kongsberg":"kongsberg gruppen","leonardo spa":"leonardo","kratos defense security solutions":"kratos defense","huntington ingalls industries":"huntington ingalls"};
 export function attach(p,desk,norm){
  const key=norm(p.name).replace(/ (inc|corporation|plc|se|ag|sa|corp|group)$/,"");
  if(["anduril industries","anduril"].includes(key))return {...p,type:"Unlisted",usd:61e9,stamp:"Private round · 13 May 2026",source:"https://www.reuters.com/legal/transactional/us-defense-firm-anduril-raises-5-billion-doubling-its-valuation-61-billion-2026-05-13/"};
