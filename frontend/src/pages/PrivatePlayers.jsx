@@ -571,7 +571,16 @@ export default function DefensePlayers(){
  useEffect(()=>{axios.get(API+"/products",{timeout:30000}).then(r=>setRaw(r.data)).catch(()=>setRaw(false))},[]);
  const [desk,setDesk]=useState(null),[band,setBand]=useState("");
  useEffect(()=>{axios.get(API+"/desk",{timeout:30000}).then(r=>setDesk(r.data)).catch(()=>setDesk(false))},[]);
- const all=useMemo(()=>directory(data||[],catalogue(raw||[])).map(p=>attach(p,desk,norm)),[data,raw,desk]);
+ const all=useMemo(()=>{
+   const products=catalogue(raw||[]);
+   const base=directory(data||[],products).map(p=>attach(p,desk,norm));
+   const extra={"AIR.PA":["EU","Commercial aircraft, helicopters and defence & space","airbus.com"],BA:["USA","Commercial airplanes, defence and global services","boeing.com"],"BA.L":["UK","Air, maritime, electronic and land systems","baesystems.com"],"KOG.OL":["Norway","Defence and aerospace","kongsberg.com"],TDY:["USA","Imaging, instrumentation and aerospace electronics","teledyne.com"],OSK:["USA","Specialised vehicles and defence platforms","oshkoshcorp.com"],"AVON.L":["UK","Personal protection equipment","avon-technologies.com"],LDOS:["USA","Government technology and engineering services","leidos.com"]};
+   const groups=(desk?.rows||[]).filter(r=>extra[r.symbol]&&!base.some(p=>norm(p.name)===norm(r.name)||p.source?.endsWith("/"+encodeURIComponent(r.symbol)+"/"))).map(r=>{
+    const [country,activity,website]=extra[r.symbol];
+    return {name:r.name,country,ticker:r.symbol,is_public:true,website,description:activity+". Valuation covers the listed group across all business lines.",specializations:["Listed group"]};
+   });
+   return groups.length?base.concat(directory(groups,products).filter(p=>!p.r).map(p=>attach(p,desk,norm))):base;
+ },[data,raw,desk]);
  const countries=[...new Set(all.map(p=>p.country))].sort();
  const active=all.find(p=>norm(p.name)===norm(params.get("company")));
  function go(p){
