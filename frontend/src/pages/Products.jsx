@@ -1,5 +1,5 @@
 import {briefs,catalogue,canonical,matches} from "@/lib/systemBriefs";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -19,7 +19,7 @@ import CompanyProfileSheet from "@/components/CompanyProfileSheet";
 import FlagshipProductDetail from "@/components/FlagshipProductDetail";
 import { FLAGSHIP_PRODUCTS } from "@/data/flagship-products/index.js";
 import { getLogoUrls } from "@/lib/companyLogos";
-import ProductIllustration from "@/components/ProductIllustration";
+
 
 const usageOf=p=>(p.role||p.product_type).replace(/_/g," ").trim().toLowerCase();
 const CATEGORIES = [
@@ -139,35 +139,258 @@ const photos={
    label:"Spy’Ranger · Family reference",alt:"Thales Spy’Ranger, variant unspecified"
  }
 };
-const noProxy=new Set([
- "Sea Fire 500","KRONOS Grand Naval","Falcon Shield C-UAS","Patria Passive Radar","Sentry Tower","SPY-6 AMDR",
- "SPECTRA EW Suite","Pulsar EW System","Hivemind AI Pilot","SG-1 Foresight","EW-Inferenz AI Platform",
- "AN/ALQ-99 Jammer","AN/APG-81 AESA Radar","AN/APG-83 SABR","SeaSpray 7500E","Leonidas HPM System",
- "Lattice AI Platform","Maven Smart System","AIP Artificial Intelligence Platform","Cyber Operations Platform",
- "Ghost-X Autonomous Aircraft","Roadrunner-M Interceptor","Fury UCAV","Altius-600M","Heron Systems AI Dogfighter",
- "Quantum Systems Vector","Alta Ares Acrab","Sahara","Sonora","Gobi","Tekever AR5","Tekever AR3 StormShroud",
- "Type-X RCV","Trinity F90+","JUMP 20 VTOL UAS","Tytan TI-1 METIS","Helsing HX-2","Wing Loong III (翼龙-3)",
- "TB001 Twin-Tailed Scorpion","KUB-BLA Kamikaze UAV","Shahed-131","DG100 Autonomous USV","IDEFX Autonomous UUV",
- "Syracuse IV","SCAF / NGF","MGCS (Main Ground Combat System)","MUOS-5 Satellite","Milani / Michibiki","WGS-11 Satellite"
-]);
-const protectedMedia = p=>p.editorial||photos[p.name]||noProxy.has(p.name)||p.product_type==="airborne_radar"||p.product_type==="software";
+// Each entry binds a catalogue name to one Commons file, its author,
+// licence and optional scope. Never infer the asset from a search result.
+const mediaRows = [
+ ["Ground Master 200","b/b0/Thales_Ground_Master_GM200_ILA-2018.jpg","Boevaya mashina","by-sa/3.0","GM200 · Radar on carrier"],
+ ["Schiebel Camcopter S-100","6/60/Schiebel_CAMCOPTER_S-100.jpg","User:Stahlkocher","by-sa/3.0",null],
+ ["Windracers ULTRA","c/cb/Windracers_ULTRA_drone.jpg","Doctordigital","PD",null],
+ ["ASTER 30 SAMP/T","e/ed/Air_Defence_Squadron_Tursan_Bastille_Day_2013_Paris_t114413.jpg","Marie-Lan Nguyen","by/2.5","SAMP/T · Launcher"],
+ ["Scorpene-class Submarine","3/36/KD_Tun_Razak_Scorpène-class_submarine.jpg","Rizuan","by-sa/3.0","KD Tun Razak · Scorpène class"],
+ ["CAESAR","d/d0/CAESAR_self-propelled_howitzer_of_the_Indonesian_Army.jpg","Photo taken by Kostrad","PD",null],
+ ["Spectrum","1/16/Isar_Spectrum.png","Flight Atlas","by/4.0","Spectrum · Illustration"],
+ ["Rafale F4","2/2d/Rafale-4.jpg","Bourdaire","by-sa/3.0","Rafale · Standard unspecified"],
+ ["V-BAT VTOL Drone","f/f9/V-BAT_drone_takes_off_during_Balikatan_2023.jpg","U.S. Marine Corps photo by Cpl. Quince D. Bisard","PD",null],
+ ["S-400 Triumf","b/b2/S-400_Triumf_(27102989027).jpg","Dmitriy Fomin from Moscow, Russia","by/2.0",null],
+ ["PzH 2000","5/56/Pzh2000.jpg","CroPatriot","by-sa/4.0",null],
+ ["Su-57 Felon","e/e6/Су-57.jpg","Vladislav06112019","by-sa/4.0",null],
+ ["Tigre HAD","b/b8/Salon_du_Bourget_20090619_126.jpg","Georges Seguin (Okki)","by-sa/3.0",null],
+ ["CH-47F Chinook","a/aa/CH-47F_Chinook_110624-N-TH989-234.jpg","Petty Officer 2nd Class Jonathan David Chandler","PD",null],
+ ["A400M Atlas","0/0f/Airbus_A400M_Atlas.jpg","Samson Ng . D201@EAL","by-sa/4.0",null],
+ ["Bayraktar Kizilelma","3/37/Baykar_Bayraktar_Kızılelma.png","tolgaozbekcom","by/3.0",null],
+ ["Switchblade 600","1/1c/Low_Altitude_Stalking_and_Strike_Ordnance_(LASSO)_(Switchblade_600).jpg","Kevin Sterling Payne","PD",null],
+ ["David's Sling","1/18/David-Sling-0001.jpg","United States Missile Defense Agency","PD",null],
+ ["MEKO A-200","c/cb/Algerian_Meko.jpg","Merzoug Gharbaz","by-sa/4.0",null],
+ ["Independence-class LCS","4/47/Independence_class.png","A proietti","by-sa/4.0","Independence class · Illustration"],
+ ["VBCI","b/b5/9th_Light_Armoured_Marine_Brigade_Bastille_Day_2013_Paris_t113917.jpg","Marie-Lan Nguyen","by/2.5",null],
+ ["Stryker ICVV","7/78/M1126_ICVV_Stryker.jpg","Owerlord18","by-sa/4.0",null],
+ ["M270 MLRS","a/ac/M270_MLRS_(1984).JPEG","SSG Richard Hart","PD","M270 · Launcher detail"],
+ ["LRU (Lance-Roquettes Unitaire)","9/9b/UA_LRU_01.jpg","Олексій Мазепа / АрміяInform","by/4.0",null],
+ ["KC-135 Stratotanker","c/ce/KC-135_Stratotanker.jpg","Staff Sgt. Melanie Hutto, 6th Air Mobility Wing Photojournalist","PD",null],
+ ["AN/TPS-80 G/ATOR","a/a5/System_Integration-_Airmen_and_Marines_collaborate_to_broaden_air_defense_capabilities_(9141335).jpg","U.S. Air Force photo by Airman 1st Class Amy Kelley","PD",null],
+ ["AMX-10RC","f/f3/AMX-10RC.jpg","Boevaya mashina","by-sa/4.0",null],
+ ["Arjun Mk-1A","2/28/Arjun_Mk._1-A.jpg","Press Information Bureau, Government of India","PD",null],
+ ["Zumwalt-class Destroyer","d/d2/Zumwalt_class_destroyer_(side_view).PNG","Tosaka","by/3.0","Zumwalt class · Illustration"],
+ ["Sa'ar 6 Corvette","7/75/Saar_6-class_corvette._V.jpg","IDF Spokesperson's Unit photographer","by-sa/3.0",null],
+ ["Type 212 Submarine","d/d1/Type_212_Submarine-5.jpg","user:Stahlkocher","by-sa/3.0",null],
+ ["Exocet MM40 Block 3","8/83/EXOCET_MM_40_BLOCK_3.JPG","Marcomogollon","by-sa/4.0",null],
+ ["BrahMos","2/22/BrahMos_MAKS2009.jpg","Allocer","by-sa/3.0",null],
+ ["SM-6 Standard Missile","c/c9/SM-6_Missile_Profile.png","Missile Defense Agency","PD","SM-6 · Illustration"],
+ ["Eurodrone MALE","c/ca/Eurodrone_at_Paris_Air_Show_2025.jpg","Tangopaso","by-sa/3.0","Eurodrone · Exhibition model"],
+ ["AC-130J Ghostrider","8/86/Ghostly_Rider_(9254392).jpg","U.S. Air Force AFCENT by Staff Sgt. John Ennis","PD",null],
+ ["M109A7 Paladin","c/c6/M109A7_Paladin.jpg","Capt. Marcelo Marta","PD",null],
+ ["Meteor BVR Missile","e/e6/Meteor_Missile_in_EuroFighter.JPG","Original uploaded by Ashlyak.","by-sa/3.0","Meteor · On display"],
+ ["EA-18G Growler","0/05/EA-18G_Growler_(12304875625).jpg","US Air Force from USA","PD",null],
+ ["SR-71 Blackbird","8/87/SR-71_Blackbird.jpg","tofer618 from Washington, DC","by/2.0",null],
+ ["C-130J Super Hercules","8/8b/C-130J_Super_Hercules_(12838689063).jpg","US Air Force from USA","PD",null],
+ ["Mirage 2000-5","5/51/HAF_Mirage_2000_(5).jpg","stg_gr1 from Abelonas, Greece","by/2.0","Mirage 2000 · Variant unspecified"],
+ ["MH-60R Seahawk","9/9d/MH-60R_Seahawk.jpg","U.S. Navy photo by Photographer's Mate 3rd Class Rebecca J. Moat","PD",null],
+ ["Fury UCAV","3/3d/Drone_Anduril_YFQ-44_au_Salon_du_Bourget_2025.jpg","Artvill","by/4.0","Fury · Exhibition model"],
+ ["F-22 Raptor","9/92/F_22_raptor.jpg","matt dalton","PD",null],
+ ["Iron Dome","d/d0/IronDome.jpg","Amirber","by-sa/3.0",null],
+ ["Leopard 2A7+","6/65/Leopard_2_A7_(6713943077).jpg","AMB Brescia","by/2.0","Leopard 2A7 · Family reference"],
+ ["Bayraktar TB2","3/34/Bayraktar_TB2.jpg","Army.com.ua","by/4.0",null],
+ ["K9 Thunder","1/17/K-9_Thunder_SPGs_are_firing.jpg","Kentavist Brackin, U.S. Marine Corps","PD",null],
+ ["AH-64E Apache Guardian","d/d5/AH-64E_Apache-Guardian-0002.jpg","U.S. Army photo by Capt. Jesse Paulsboe","PD","Apache · Variant unspecified"],
+ ["UH-60M Black Hawk","3/3b/UH-60M_Black_Hawk_(52492256919).jpg","slezo","by-sa/2.0",null],
+ ["NH90","3/30/NH90.JPG","Petkr","PD",null],
+ ["C-17 Globemaster III","a/a9/C17_Globemaster_III.jpg","VAS AVIATION SPOTTER","by-sa/4.0",null],
+ ["HAROP","8/82/IAI_Harop_PAS_2013_02.jpg","Julian Herzog (Website)","by/4.0",null],
+ ["AIM-120D AMRAAM","2/25/AIM-120_AMRAAM.jpg","Staff Sergeant Vince Parker (USAF)","PD","AMRAAM · Variant unspecified"],
+ ["Javelin FGM-148","c/cf/FGM-148_Javelin_(5160721562).jpg","U.S. Army Alaska (USARAK) from Anchorage, Alaska, U.S.","by/2.0",null],
+ ["Spike NLOS","c/cc/2023-05-12_Spike_NLOS.jpg","rhk111","by-sa/4.0",null],
+ ["Type 45 Daring-class","9/9b/HMSDaring.jpg","Jeremy Burrows.","by-sa/2.0","HMS Daring · Type 45"],
+ ["Puma IFV","a/aa/Puma.IFV.JPG","Motorpferd","by-sa/4.0",null],
+ ["Boxer MRAV","a/ad/Boxer_MRAV_.50.jpg","Ministerie van Defensie","by-sa/4.0",null],
+ ["SBIRS GEO","3/37/SBIRS-GEO.jpg","US Air Force","PD","SBIRS GEO · Illustration"],
+ ["E-2D Advanced Hawkeye","3/36/E-2D_Hawkeye_at_NAS_Patuxent_River.JPG","USN","PD",null],
+ ["Iron Fist APS","6/69/Iron_Fist_APS.jpg","Ereshkigal1","by-sa/3.0",null],
+ ["Pandur II","1/1b/Pandur_II.jpg","Tomáš krist","by-sa/4.0",null],
+ ["Visby-class Corvette","2/22/Visby_class_corvette.png","Marcusroos","by-sa/3.0","Visby class · Illustration"],
+ ["RBS-15 Mk4","f/f6/RBS_15_Mk4.jpg","Swadim","by-sa/4.0",null],
+ ["SPYDER-MR","9/91/Spyder_MR_at_Paris_Air_Show_2013.jpg","Tangopaso","by-sa/3.0",null],
+ ["Tornado IDS","8/87/Luftwaffe_Tornado_IDS_(6122299917).jpg","clipperarctic","by-sa/2.0",null],
+ ["RIM-161 SM-3","4/4f/RIM-161_Standard_SM-3_launching.jpg","U.S. Navy","PD",null],
+ ["Zuzana 2","f/f0/ShKH_Suzana_at_SIAF-2022.jpg","Boevaya mashina","by-sa/3.0",null],
+ ["Lynx KF41","b/b5/Lynx_KF41.jpg","Reise Reise","by-sa/4.0",null],
+ ["8x8 Eitan APC","9/98/Eytan_--_Our-IDF-2018-IZE-200_(43053775600)_(cropped).jpg","Zachi Evenor from Israel","by/2.0",null],
+ ["CAESAR NG (Next Gen)","2/26/CAESAR_NG_(Mk._II)_green_color_visualization.jpg","Bellkass02","PD","CAESAR Mk II · Rendering"],
+ ["NGAD (Next Gen Air Dominance)","7/71/F-47_Rendering.jpg","United States Air Force","PD","F-47 · Concept rendering"],
+ ["SCAF / NGF","5/51/SCAF_NGF-523616-P-BEF36-987.jpg","Rama","by-sa/3.0","NGF · Concept model"],
+ ["Storm Shadow / SCALP EG","6/6d/Storm_Shadow-SCALP-EG_long-range_general-purpose_cruise_missile,_RAF_Museum,_London,_Ank_Kumar_,_Infosys_02.jpg","Ank Kumar","by-sa/4.0",null],
+ ["LRASM","3/34/Long_Range_Anti-Ship_Missile_(LRASM)_launches_from_an_Air_Force_B-1B_Lancer.jpg","DARPA photo","PD","LRASM · Flight test"],
+ ["B-52H Stratofortress","7/7c/Boeing_B-52H_Stratofortress.jpg","United States Air Force","PD",null],
+ ["F/A-18C Hornet","b/b1/FA-18C_Hornet.JPG","US Air Force","PD",null],
+ ["Switchblade 300","7/7d/Switchblade_300_in_hand_1.jpg","U.S. Marine Corps/Lance Cpl. Tyler Forti","PD",null],
+ ["JUMP 20 VTOL UAS","a/a4/Jump20_UAS_launches_from_USNS_Burlington.jpg","U.S. Navy photo by Chief Mass Communication Specialist John R. Fischer/Released","PD",null],
+ ["Seawolf-class Submarine","6/60/USSseawolfSSN21.jpg","unknown (US Navy sailor)","PD",null],
+ ["Vanguard-class Submarine","0/04/Vanguard-class_submarine_off_Cove_Point_on_Clyde.jpg","dave souza","by-sa/4.0",null],
+ ["Yasen-class Submarine","3/31/Model_Yasen-class_submarine_at_the_exhibition_«Army_2016».jpg","LeAZ-1977","by-sa/4.0","Yasen class · Model"],
+ ["Orion MALE / UCAV","f/f3/Orion_UAV_Army-2022_2022-08-20_2418.jpg","Mike1979 Russia","by-sa/4.0",null],
+ ["Surion KUH-1","2/24/KUH-1_Surion_in_Alaska.jpg","Photo by KAI (2013)","by/2.0",null],
+ ["Challenger 2 / 2 LEP MBT","1/17/Challenger_2_MBT_(51573149204).jpg","Airwolfhound from Hertfordshire, UK","by-sa/2.0","Challenger 2"],
+ ["Su-25SM Frogfoot","d/db/SU-25_Frogfoot.JPG","Bernhard Gröhl","by-sa/3.0","Su-25 · Variant unspecified"],
+ ["Su-34M Fullback","3/36/Russian_Air_Force,_RF-95848,_Sukhoi_Su-34_Fullback_(49581012343).jpg","Anna Zvereva from Tallinn, Estonia","by-sa/2.0","Su-34 · Variant unspecified"],
+ ["MiG-31BM Foxhound","b/bb/Mikoyan-Gurevich_MiG-31BM_‘RF-92369_-_86_blue’_(36316541623).jpg","Alan Wilson from Stilton, Peterborough, Cambs, UK","by-sa/2.0","MiG-31 · Variant unspecified"],
+ ["AS 532 Cougar","5/58/AS532_Cougar.jpg","Biser Todorov","by/4.0",null],
+ ["AS 565 Panther","3/38/Indonesian_Navy_Eurocopter_AS565_Panther.jpg","Hindrawan (Puspenerbal TNI-AL)","PD",null],
+ ["TAI ANKA-S","f/f4/TAI_ANKA-S.jpg","N13s013","by-sa/4.0",null],
+ ["IAI Eitan (Heron 10)","a/a7/IAI_Eitan_cropped.jpg","Wikibob / NatanFlayer","PD","Heron TP · Eitan"],
+ ["CH-4B Rainbow (Caihong-4B)","b/b7/CH-4B_UAV_Indonesian_Air_Force_051024_2.jpg","Jauhsekali","by-sa/4.0",null],
+ ["RQ-170 Sentinel","0/09/RQ-170_from_US_Army_recognition_manual.jpg","Headquarters Department of the Army","PD",null],
+ ["DF-17 (Dong Feng-17)","7/72/DF-17_Missile_20221020.jpg","颐园居","by-sa/4.0",null],
+ ["HJ-12 (Red Arrow 12)","d/d5/HJ-12_20250921.jpg","颐园居","by-sa/4.0",null],
+ ["BMP-3M","9/92/BMP-3M_Dragoon_Army-2016.jpg","Boevaya mashina","by-sa/4.0","BMP-3M · Dragoon"],
+ ["WB Group Warmate","9/9e/WB_Electronics_Warmate.jpg","Reise Reise","by-sa/4.0",null],
+ ["AeroVironment Switchblade 600","1/1c/Low_Altitude_Stalking_and_Strike_Ordnance_(LASSO)_(Switchblade_600).jpg","Kevin Sterling Payne","PD",null],
+ ["Stugna-P (Skif) ATGM","0/0e/Stugna-P_ATGM_01.jpg","VoidWanderer","by-sa/4.0",null],
+ ["F-35 Lightning II","e/ed/F-35a-lightning-ii_(1).jpg","Mil Pic","PD","F-35A"],
+ ["Eurofighter Typhoon","0/08/Eurofighter_Typhoon.jpg","Benjamin Ries","by-sa/2.0",null],
+ ["Patriot PAC-3","6/6f/PATRIOT_PAC-3.png","Col. Mike Cavalier, JAMS Project Manager, PEO Missiles and Space","PD","PAC-3 · Illustration"],
+ ["MQ-9 Reaper","5/5d/Mq-9-reaper.jpg","Dutch Ministry of Defence","PD",null],
+ ["F-15EX Eagle II","c/c9/The_first_F-15EX_of_USAF.jpg","Ilka Cole","PD",null],
+ ["F/A-18E/F Super Hornet","c/c8/United_States_Navy_F_A-18E_F_Super_Hornet_(4683984103).jpg","Tomás Del Coro from Fabulous Las Vegas, Nevada, USA","by-sa/4.0",null],
+ ["B-21 Raider","1/18/B-21_Raider_July_2023.jpg","U.S. Air Force","PD",null],
+ ["B-2 Spirit","4/47/B-2_Spirit_original.jpg","U.S. Air Force photo/Staff Sgt. Bennie J. Davis III","PD",null],
+ ["V-22 Osprey","7/73/V-22_Osprey_sideview.jpg","U.S. Navy photo by Mass Communication Specialist Seaman Daniel A. Barker","PD",null],
+ ["MQ-4C Triton","8/85/MQ-4C_Tritons_on_ramp_Palmdale_May_2013.jpg","Chad Slattery","by/2.0",null],
+ ["Hellfire AGM-114R","4/4e/Hellfire.png","Col. Mike Cavalier, JAMS Project Manager, PEO Missiles and Space","PD",null],
+ ["Columbia-class Submarine","2/2d/Columbia-class_submarine,_NAVSEA_concept.png","NAVSEA","PD","Columbia class · Concept"],
+ ["T-14 Armata","d/dd/14T_Armata.jpg","Alexander Patrikeev","by-sa/4.0",null],
+ ["Merkava Mk 4M","6/61/Swords-of-Iron_-_Merkava_Mk_4M_01.jpg","IDF Spokesperson's Unit photographer","by-sa/3.0",null],
+ ["CV90 Mk IV","7/75/CV_90_Mk_IV_SIAF-2022.jpg","Boevaya mashina","by-sa/3.0",null],
+ ["GPS III Satellite","6/69/GPS_III.jpg","Lockheed Martin for the United States Space Force","PD",null],
+ ["P-8A Poseidon","1/13/P-8A_Poseidon_(19317083904).jpg","Ronnie Macdonald from Chelmsford and Largs, United Kingdom","by/2.0",null],
+ ["MQ-1C Gray Eagle","8/8c/General_Atomics_MQ-1C_Gray_Eagle_(USAF_sn_17-2216)_(4-12-2024).jpg","ZLEA","by-sa/4.0",null],
+ ["Marder IFV","0/0b/UA_Marder_1A3_IFV_in_training.jpg","199th Training Centre","by/4.0","Marder 1A3"],
+ ["Gowind-class Corvette","d/d7/ENS_El_Fateh_Aug_2022_(cropped).jpg","Petty Officer 3rd Class Ezekiel Duran","PD","El Fateh · Gowind class"],
+ ["Stinger FIM-92","e/e6/FIM-92_Stinger_round.png","Department of Defense","PD","Stinger · Annotated view"],
+ ["Su-35S Flanker-E","e/e4/Sukhoi_Su-35S_Flanker-E_01_black_(8581957507).jpg","Alan Wilson","by-sa/2.0",null],
+ ["Heron TP","0/00/IAI_Heron_TP_ILA_2018.jpg","Boevaya mashina","by-sa/4.0",null],
+ ["Spike ER2","a/a8/Rafael_SPIKE_ER2_missile_at_ILA-2022.JPG","Boevaya mashina","by-sa/3.0","Spike ER2 · Exhibition model"],
+ ["K21 IFV","8/81/2007_Seoul_Air_Show_024.JPG","Rheo1905","by-sa/3.0",null],
+ ["RC-135V/W Rivet Joint","b/bf/RC-135_Rivet_Joint.jpg","U.S. Air Force photo by Master Sgt. Lance Cheung","PD","RC-135 · Rivet Joint"],
+ ["MiG-29 Fulcrum","e/ea/MiG-29_Fulcrum.jpg","Bundeswehr-Fotos","by/2.0",null],
+ ["MQ-28A Ghost Bat","c/cc/Boeing_MQ-28_Ghost_Bat_at_2023_Avalon_Airshow_(3)_cropped.jpg","HoHo3143","by-sa/4.0","MQ-28 · Air show exhibit"],
+ ["Dassault nEUROn UCAV","0/09/Dassault_Neuron_at_Paris_Air_Show_2013_2.jpg","Tangopaso","by-sa/3.0",null],
+ ["Ghost-X Autonomous Aircraft","0/04/Anduril_Ghost-X_UAS_in_flight_near_Mihail_Kogălniceanu_Air_Base,_Romania.jpg","U.S. Army photo by Pfc. Nathan Arellano Tlaczani","PD",null],
+ ["Altius-600M","f/fb/Altius-600M_launch.jpg","蔡枋澐","CC0",null],
+ ["Type-X RCV","f/f4/TypeX_RCV.jpg","Milremrobotics","by-sa/4.0",null],
+ ["Leopard 2 A8","5/5f/Leopard_2-A8.jpg","Christoph893","by/4.0","Leopard 2 · Family reference"],
+ ["PVP (Petit Véhicule Protégé)","e/eb/PVP_(petit_vehicule_protégé).jpg","Bout en tringlot","by-sa/4.0",null],
+ ["MQ-9B SkyGuardian / Protector RG Mk.1","c/c2/MQ9B_Sky_Guardian_-_RIAT_2018_(44998128765).jpg","Airwolfhound from Hertfordshire, UK","by-sa/2.0","MQ-9B SkyGuardian"],
+ ["T-72B3 / T-72B3M MBT","2/25/T-72B3M_MBT_Army-2022_2022-08-20_2607.jpg","Mike1979 Russia","by-sa/4.0","T-72B3M"],
+ ["T-80BVM / T-80U MBT","f/ff/T-80BVM.jpg","Ministry of Defence of the Russian Federation","by/4.0","T-80BVM"],
+ ["EC725 Caracal","4/43/EC_725_Caracal.JPG","Matthieu Sontag","by-sa/3.0",null],
+ ["Shahed-129","4/4e/Shahed_129.jpg","Fars News Agency","by/4.0",null],
+ ["PL-15 / PL-15E","b/ba/PL15E_air-to-air_missile.jpg","Z3144228","PD","PL-15E · Exhibition model"],
+ ["Type 12 SSM (Extended)","e/e2/JGSDF_TYPE_12_SSM.jpg","あおのひーたん","by-sa/4.0","Type 12 · Family reference"],
+ ["BTR-82AM","7/7a/БТР-82АМ.jpg","Министерство обороны РФ","by/4.0",null],
+ ["Dingo II MRAP","6/6a/Dingo2SerbianArmedForces.jpg","Rajnmetal92","by-sa/4.0","Dingo 2 · Ambulance variant"],
+ ["TB001 Twin-Tailed Scorpion","6/6c/PLA_TB-001_JD-1052_2024-07-08.jpg","Japan Ministry of Defense / Japan Air Self Defense Force","by/4.0",null],
+ ["BZK-005 Chang Eagle","2/26/BZK-005,_20220804.jpg","航空自衛隊","by/4.0",null],
+ ["Eurodrone (MALE RPAS)","c/ca/Eurodrone_at_Paris_Air_Show_2025.jpg","Tangopaso","by-sa/3.0","Eurodrone · Exhibition model"],
+ ["FP-5 Flamingo","c/c4/Flamingo_MSPO2026.jpg","Michał Derela","by-sa/4.0",null],
+ ["Gripen E","7/74/Gripen_E_at_Aero_India_2025.jpg","Bssasidhar","PD",null],
+ ["M1A2 Abrams SEPv3","d/d7/M1A2_Sep_v3.jpg","Sgt. James Dunn","PD",null],
+ ["K2 Black Panther","1/16/K2_Black_Panther.jpg","Ai261028","by/4.0",null],
+ ["J-20 Mighty Dragon","7/7b/J-20_(cropped).jpg","Alert5","by-sa/4.0",null],
+ ["A-10 Thunderbolt II","7/7e/A-10_Thunderbolt_II.jpg","Chief Master Sgt. David L. Stuppy","PD",null],
+ ["KC-46 Pegasus","e/ed/KC-46_Pegasus_(52253521656).jpg","Airwolfhound from Hertfordshire, UK","by-sa/2.0",null],
+ ["RQ-4 Global Hawk","9/9d/Global_Hawk_1.jpg","U.S. Air Force photo by Bobbi Zapka","PD",null],
+ ["XQ-58 Valkyrie","8/84/U.S._Marine_Corps_XQ-58A_Valkyrie.jpg","U.S. Air Force","PD","XQ-58A"],
+ ["Bayraktar TB3","8/85/Baykar_Bayraktar-TB3.png","tolgaozbekcom","by/3.0",null],
+ ["SCALP/Storm Shadow","7/7c/Storm_Shadow_SCALP_Mockup_ILA_2018.jpg","Boevaya mashina","by-sa/4.0","SCALP · Exhibition model"],
+ ["NSM Naval Strike Missile","2/23/Naval_Strike_Missile_(NSM).jpg","Peterdx","PD",null],
+ ["NASAMS","5/52/NASAMS.jpg","Ministerie van Defensie","by-sa/4.0",null],
+ ["VBMR Griffon","f/fe/Griffon_VBMR.jpg","Alexandre ZEIGER","by-sa/4.0",null],
+ ["HIMARS","8/82/HIMARS.jpg","Spc. Russell J. Good","PD",null],
+ ["X-37B Space Plane","8/80/OTV-2_X-37B.jpg","Boeing","PD",null],
+ ["E-7A Wedgetail","d/d9/E-7A_WEDGETAIL.jpg","Johntorcasio","by-sa/4.0",null],
+ ["Piranha V","d/d9/TBT_8x8_PIRANHA_V.jpg","MApN","by-sa/3.0",null],
+ ["Altay Tank","e/eb/Altay_Tank.jpg","Emir GEÇİR","PD",null],
+ ["Soryu-class Submarine","4/45/Sōryū-class_Submarine_in_Yokosuka2023.jpg","Charlie fong","by-sa/4.0",null],
+ ["Akash-NG","0/0d/Akash_NG_Surface_to_Air_Missile.png","FoxtAl","by-sa/4.0",null],
+ ["IRIS-T SLM","c/c8/IRIS-T_SLM.jpg","ArmyInform","by/4.0",null],
+ ["Arrow 3","a/ab/Arrow-3_Feb-25-2013_(a).jpg","United States Missile Defense Agency","PD","Arrow 3 · Test"],
+ ["SPEAR 3","f/fb/SPEAR3Deployed2.jpg","Bumper12","by-sa/4.0",null],
+ ["SPY-6 AMDR","7/7e/AN_SPY-6_AMDR.jpg","U.S. Naval Sea Systems Command Official Web-Site","PD","SPY-6 · Test installation"],
+ ["Crotale NG","7/77/Crotale_NG_P1220851.jpg","David Monniaux","by-sa/3.0",null],
+ ["Javelin FGM-148F","c/cf/FGM-148_Javelin_(5160721562).jpg","U.S. Army Alaska (USARAK) from Anchorage, Alaska, U.S.","by/2.0","Javelin · Variant unspecified"],
+ ["F-117 Nighthawk","6/6d/F-117_Nighthawk_(2152064930).jpg","USAF Technical Sgt. Marvin Lynchard[2][3]","PD",null],
+ ["F-14 Tomcat","1/19/F-14_Tomcat.jpg","Ad02","by/3.0",null],
+ ["E-3 Sentry AWACS","c/c5/E-3_Sentry_Airborne_Warning_and_Control_System_(AWACS)_conducts_a_mission.jpg","Senior Airman Roslyn Ward","PD",null],
+ ["Tu-160 Blackjack","a/ad/Tu-160_(12467428634).jpg","Rob Schleiffert","by-sa/2.0",null],
+ ["Vision 60 Q-UGV","0/09/Ghost_Robotics_Vision_60_Q-UGV_Demo_(7351260).jpeg","U.S. Space Force photo by Senior Airman samuel becker","PD",null],
+ ["Borei-class Submarine","5/5d/Borei.jpg","Walle83","PD",null],
+ ["THeMIS UGV","9/9a/THeMIS_5th_generation_UGV.jpg","Milrem Robotics","by-sa/4.0","THeMIS · Fifth generation"],
+ ["Jaguar EBRC","f/fa/EBRC_Jaguar.jpg","Fabien A./ Nicolas de P./French Army","CC0",null],
+ ["T-90A / T-90M Proryv MBT","b/b5/T-90A.jpg","Vitaly Kuzmin","by-sa/3.0","T-90A"],
+ ["Kilo / Improved Kilo SSK","1/15/Kilo-class_in_SPb.JPG","Mike1979 Russia","by-sa/3.0","Project 636M"],
+ ["Su-30MKI Flanker-H","b/b9/SU-30MKI-g4sp_-_edit_1.jpg","Shot by: g4sp","by-sa/2.0",null],
+ ["Type 039/A/B Yuan-class SSK","5/5e/Chinese_Type_039A_submarine.jpg","Darkranch23 at English Wikipedia","PD","Type 039A"],
+ ["Baykar Akinci","6/6e/Baykar_Akinci.jpg","emirhandr","by-sa/4.0",null],
+ ["Elbit Hermes 900","3/34/Elbit_Hermes_900.jpg","Tio Skill","by-sa/4.0",null],
+ ["MQ-25 Stingray","1/10/Boeing_MQ-25_Stingray.JPG","U.S. Navy photo courtesy of The Boeing Co.","PD","MQ-25 · Demonstrator"],
+ ["Mohajer-6","8/8e/Mohajer-6.jpg","Erfan Kouchari","by/4.0","Mohajer-6 · Largest aircraft shown"],
+ ["Bushmaster PMV (Protected Mobility Vehicle)","a/a2/Bushmaster_PMV_on_display_at_the_AWM_October_2018.jpg","Nick-D","by-sa/4.0",null],
+ ["VCC-80 Dardo IFV","e/e7/Dardo_1.jpg","Italian Army","by/2.5",null],
+ ["SYPAQ Corvo PPDS","1/1d/Sypaq_Corvo_PCG_1.jpg","Bernard Ferrer, PTV News","PD",null],
+ ["ZALA Lancet-3","1/1c/ZALA_Lancet_at_IDEX_2025.jpg","Mztourist","by/4.0","Lancet · Variant unspecified"],
+ ["Orlan-10","f/f2/Orlan-10.jpg","Ministry of Defence of the Russian Federation","by/4.0",null],
+ ["Threod Systems EOS C","1/1d/Droon_EOS_C_VTOL_(03).jpg","Jaan Künnap","by-sa/4.0",null],
+ ["R-360 Neptune Anti-Ship Missile","4/43/Neptune_R-360_missile,_Kyiv_2021,_05.jpg","VoidWanderer","by-sa/4.0",null],
+ ["HAVOC 8x8 RCV","8/87/HAVOC_RCV.jpg","Taavi Soot","by-sa/4.0",null],
+ ["LAH (Light Armed Helicopter)","7/70/LAH_prototype.jpg","Flyblackarrow","by-sa/4.0","LAH · Prototype"],
+ ["Oyashio-class SSK","1/10/Oyashio-class_submarine_Yaeshio_(SS_598).jpg","Ronald Gutridge, U.S. Navy","PD",null],
+ ["Type 90 MBT","4/45/MBT_type_90.jpg","Matiasleon2110","by-sa/4.0",null],
+ ["J-16 Strike Flanker","8/8a/J-16_2021.jpg","Ministry of Defence of the Russian Federation","by/4.0",null],
+ ["SA 342 Gazelle","c/c1/SA342_Gazelle_-_RIAT_2013_(12617770483).jpg","Tim Felce (Airwolfhound)","by-sa/2.0",null],
+ ["Northrop Grumman MQ-8C Fire Scout","e/e4/Northrop_Grumman_MQ-8C_Fire_Scout_on_display_at_the_2015_Australian_International_Airshow.jpg","Bidgee","by-sa/3.0",null],
+ ["S-350E Vityaz","0/06/S-350E_Vityaz_-_MAKS2013firstpix01.jpg","Vitaly V. Kuzmin","by-sa/4.0",null],
+ ["T-15 Armata (Object 149)","2/27/T-15_in_Alabino_sideview.jpg","Vitaly V. Kuzmin","by-sa/4.0",null],
+ ["Kurganets-25","f/f1/Kurganets-25_(41204914274).jpg","Dmitriy Fomin from Moscow, Russia","by/2.0",null],
+ ["ZBD-04A IFV","5/5c/ZBD-04A_IFV_20170716.jpg","Tyg728","by-sa/4.0",null],
+ ["HAL CATS Warrior","4/43/Hal_cats_warrior.jpg","ARENA MASON","PD","CATS Warrior · Model"],
+ ["WB Group FlyEye","c/cb/UAV_FlyEye_09.jpg","VoidWanderer","by-sa/4.0",null],
+ ["Insitu ScanEagle","6/6c/Insitu_ScanEagle_X200_‘N202SE’.jpg","HawkeyeUK","by-sa/2.0",null],
+ ["Bohdana 2S22 Self-Propelled Howitzer","4/4c/2S22_Bohdana_SPH,_Kyiv_2018,_01.jpg","VoidWanderer","by-sa/4.0",null],
+ ["Skyranger 30","c/c7/Boxer_Skyranger_30_at_ILA-2026.jpg","Boevaya mashina","by-sa/3.0","Skyranger 30 · Turret on Boxer"],
+ ["LRASM AGM-158C","3/34/Long_Range_Anti-Ship_Missile_(LRASM)_launches_from_an_Air_Force_B-1B_Lancer.jpg","DARPA photo","PD","LRASM · Flight test"],
+ ["NSM (Naval Strike Missile)","2/23/Naval_Strike_Missile_(NSM).jpg","Peterdx","PD",null],
+ ["Gowind Corvette","d/d7/ENS_El_Fateh_Aug_2022_(cropped).jpg","Petty Officer 3rd Class Ezekiel Duran","PD","El Fateh · Gowind class"],
+ ["Meteor BVRAAM","e/e6/Meteor_Missile_in_EuroFighter.JPG","Original uploaded by Ashlyak.","by-sa/3.0","Meteor · On display"]
+];
+for(const [name,path,author,terms,scope] of mediaRows){
+ const file=encodeURIComponent(path.slice(5));
+ const loc=path.slice(0,5)+file;
+ const root="https://upload.wikimedia.org/wikipedia/commons/";
+ const [type,version]=terms.split("/");
+ const free=type==="PD"||type==="CC0";
+ const label=scope||name;
+ photos[name]={src:root+"thumb/"+loc+"/960px-"+file,original:root+loc,
+  source:commons+file,alt:label,label,credit:author+(free?" · "+(type==="PD"?"Public domain":"CC0"):""),
+  license:free?null:"https://creativecommons.org/licenses/"+terms+"/",
+  terms:free?null:"CC "+type.toUpperCase()+" "+version};
+}
 function PhotoCredit({item}){
  const photo=photos[item.name];
  if(!photo)return null;
  return <span className="text-[11px] leading-4 text-slate-500 block mt-1 font-normal" onClick={e=>e.stopPropagation()}>
  <a className="underline" href={photo.source} target="_blank" rel="noopener noreferrer">{photo.credit}</a>
- {photo.license&&<> · <a className="underline" href={photo.license} target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></>}</span>
+ {photo.license&&<> · <a className="underline" href={photo.license} target="_blank" rel="noopener noreferrer">{photo.terms||"CC BY-SA 4.0"}</a></>}</span>
 }
 function EquipmentVisual({item,compact=false}){
- const [failed,setFailed]=useState(false);
+ const [attempt,retry]=useState(0);
  const photo=photos[item.name];
- if(photo&&!failed)return <div className="absolute inset-0 bg-slate-100 flex flex-col items-center">
- <img src={photo.src} alt={photo.alt} referrerPolicy="no-referrer" className="w-full object-contain flex-1 min-h-0" onError={()=>setFailed(true)}/>
- {!compact&&<span className="text-[11px] font-medium py-1 bg-slate-900 w-full text-center text-white">{photo.label}</span>}
+ const src=attempt===0?photo?.src:attempt===1?photo?.original:null;
+ if(src)return <div className="absolute inset-0 bg-slate-100 flex flex-col items-center">
+ <img key={src} src={src} loading="lazy" decoding="async" alt={photo.alt} referrerPolicy="no-referrer" className="w-full object-contain flex-1 min-h-0" onError={()=>retry(attempt+1)}/>
+ {!compact&&<span className="truncate px-2 text-[11px] font-medium py-1 bg-slate-900 w-full text-center text-white">{photo.label}</span>}
  </div>;
  if(compact)return <div className="bg-white rounded p-1"><ManufacturerLogo name={item.manufacturer} sizeClass="w-10 h-10" fallback={<Building2 size={26}/>}/></div>;
- return <><ProductMark item={{...item,role:item.role||item.product_type.replace(/_/g," ")}}/>
- {!item.editorial&&<span className="absolute inset-x-0 bottom-1 text-center text-[10px] text-slate-300">No confirmed photo available</span>}</>;
+ return <><ProductMark item={{...item,role:item.role||(item.product_type||"").replace(/_/g," ")}}/>
+ {<span className="absolute inset-x-0 bottom-1 text-center text-[10px] text-slate-300">{photo?"Image unavailable":"No confirmed image"}</span>}</>;
 }
 
 function ProductMark({item}){
@@ -177,645 +400,9 @@ function ProductMark({item}){
  <span className="text-xs font-medium text-teal-100 tracking-wide">{item.role}</span></div>
 }
 
-// Stable Wikimedia Commons image URLs for flagship products.
-// Uses Special:FilePath redirects which survive file renames on Commons.
-// These are checked as a final fallback when both the Wikipedia API and the DB URL fail.
-const WKC = "https://commons.wikimedia.org/wiki/Special:FilePath/";
-const STATIC_PRODUCT_IMAGES = {
-  // Fighters
-  "F-35 Lightning II":        WKC + "F-35A_CTOL_variant.jpg",
-  "F-22 Raptor":              WKC + "F-22_Raptor_edit1_(cropped).jpg",
-  "Rafale F4":                WKC + "Dassault_Rafale_C_(cropped).jpg",
-  "Eurofighter Typhoon":      WKC + "Eurofighter_Typhoon_(Ala_11)_MG_3894_(15939726449).jpg",
-  "Gripen E":                 WKC + "Saab_JAS_39E_Gripen.jpg",
-  "KF-21 Boramae":            WKC + "KAI_KF-21_Boramae_first_flight.jpg",
-  "F-15EX Eagle II":          WKC + "F-15EX_Eagle_II_in_flight.jpg",
-  "F/A-18E/F Super Hornet":   WKC + "F-A-18E_Super_Hornet_breaking_the_sound_barrier_(July_7,_1999).jpg",
-  "Su-57 Felon":              WKC + "Su-57_Felon.jpg",
-  "J-20 Mighty Dragon":       WKC + "Chengdu_J-20_20170919.jpg",
-  "HAL Tejas Mk2":            WKC + "HAL_Tejas_LCA.jpg",
-  "B-21 Raider":              WKC + "B-21_Raider_first_flight.jpg",
-  "B-2 Spirit":               WKC + "B-2_spirit_bombing.jpg",
-  "A-10 Thunderbolt II":      WKC + "A-10_Thunderbolt_II_In-flight-2.jpg",
-  "B-52H Stratofortress":     WKC + "B-52H_Stratofortress.jpg",
-  "F-16 Block 70/72":         WKC + "F-16_June_2008.jpg",
-  "F/A-18C Hornet":           WKC + "FA-18_Hornet_VFA-82.jpg",
-  "F-14 Tomcat":              WKC + "F-14A_Tomcat_of_VF-1.jpg",
-  "Mirage 2000-5":            WKC + "Mirage_2000C_Dijon_2012.jpg",
-  "Tornado IDS":              WKC + "Tornado_GR4_of_31_Squadron_RAF.jpg",
-  "MiG-29 Fulcrum":           WKC + "MiG-29_Fulcrum_(8476806338).jpg",
-  // Bombers / ISR
-  "SR-71 Blackbird":          WKC + "SR-71_Blackbird_831_over_snow.jpg",
-  "Tu-160 Blackjack":         WKC + "Tu-160.jpg",
-  // UAV
-  "MQ-9 Reaper":              WKC + "MQ-9_Reaper_in_flight_(disheveled).jpg",
-  "Harfang MALE":             WKC + "Harfang_uav.jpg",
-  "Patroller MALE":           WKC + "Safran_Patroller_MALE_UAS.jpg",
-  "Bayraktar TB2":            WKC + "Bayraktar_TB2_UAS.jpg",
-  "RQ-4 Global Hawk":         WKC + "Global_Hawk.jpg",
-  "MQ-4C Triton":             WKC + "MQ-4C_Triton.jpg",
-  "XQ-58 Valkyrie":           WKC + "XQ-58A_Valkyrie_demonstrator_leading_two_F-22A_Raptors.jpg",
-  "Bayraktar TB3":            WKC + "Bayraktar_TB3.jpg",
-  // Helicopters
-  "AH-64E Apache Guardian":   WKC + "AH-64D_Apache_Longbow.jpg",
-  "UH-60M Black Hawk":        WKC + "Uh-60_blackhawk.jpg",
-  "NH90":                     WKC + "NH90_TTH_1.jpg",
-  "CH-47F Chinook":           WKC + "CH-47_Chinook.jpg",
-  "V-22 Osprey":              WKC + "MV-22B_Osprey.jpg",
-  "MH-60R Seahawk":           WKC + "MH-60R_Seahawk.jpg",
-  "Tigre HAD":                WKC + "Tigre_HAP.jpg",
-  "EC725 Caracal":            WKC + "H225M_Caracal_Malaysian_Air_Force.jpg",
-  "AS 532 Cougar":            WKC + "AS_532_Cougar_FLIR.jpg",
-  "SA 342 Gazelle":           WKC + "Eurocopter_Gazelle_of_the_French_Army.jpg",
-  "AS 565 Panther":           WKC + "AS565_Panther_Samp_T.jpg",
-  "AW101 Merlin HM2":         WKC + "Merlin_HM2_ZJ116_(9457988891).jpg",
-  // Transport
-  "A400M Atlas":              WKC + "A400M_Atlas_7.jpg",
-  "C-17 Globemaster III":     WKC + "C-17_Globemaster_III.jpg",
-  "C-130J Super Hercules":    WKC + "C-130J_Hercules.jpg",
-  // Land - Tanks
-  "M1A2 Abrams SEPv3":        WKC + "M1A2_Abrams.jpg",
-  "Leopard 2A7+":             WKC + "Leopard_2A7_(Randers_2022).jpg",
-  "K2 Black Panther":         WKC + "K2_Black_Panther.jpg",
-  "Leclerc":                  WKC + "Leclerc_tank_HD.jpg",
-  "Challenger 3":             WKC + "Challenger_2_Bovington.jpg",
-  "T-14 Armata":              WKC + "T-14_Armata.jpg",
-  "Merkava Mk 4M":            WKC + "Merkava_Mk._4M.jpg",
-  "Altay Tank":               WKC + "Altay_tank.jpg",
-  "Type 10 Hitomaru":         WKC + "Type_10_Tank.jpg",
-  "Arjun Mk-1A":              WKC + "Arjun_Mk-1A.jpg",
-  "VT-4 Tank":                WKC + "VT4.jpg",
-  // Land - IFV / APC
-  "VBCI":                     WKC + "VBCI_2010.jpg",
-  "CV90 Mk IV":               WKC + "CV90.jpg",
-  "Bradley M2A4":             WKC + "Bradley_IFV_Front.jpg",
-  "Puma IFV":                 WKC + "Puma_Heer_2020_Koblenz.jpg",
-  "Boxer MRAV":               WKC + "Boxer_MRAV.jpg",
-  "Lynx KF41":                WKC + "Lynx_KF41.jpg",
-  "Marder IFV":               WKC + "Marder_IFV_2.jpg",
-  "K21 IFV":                  WKC + "K21_IFV.jpg",
-  "Namer APC":                WKC + "Namer-APC.jpg",
-  "VBMR Griffon":             WKC + "VBMR_Griffon.jpg",
-  "Stryker ICVV":             WKC + "Stryker_2.jpg",
-  "AMX-10RC":                 WKC + "AMX-10RC.jpg",
-  "8x8 Eitan APC":            WKC + "Eitan_APC.jpg",
-  // Land - Artillery / MLRS
-  "K9 Thunder":               WKC + "K9_Thunder.jpg",
-  "CAESAR":                   WKC + "CAESAR_155mm_wheeled_self-propelled_howitzer.jpg",
-  "CAESAR NG (Next Gen)":     WKC + "CAESAR_155mm_wheeled_self-propelled_howitzer.jpg",
-  "Jaguar EBRC":              WKC + "Jaguar_EBRC_Satory_2022.jpg",
-  "Leopard 2 A8":             WKC + "Leopard_2A7_(Randers_2022).jpg",
-  "Leclerc XLR":              WKC + "Leclerc_tank_HD.jpg",
-  "MGCS (Main Ground Combat System)": WKC + "Leopard_2A5_der_Bundeswehr.jpg",
-  "VBMR Serval (Light)":      WKC + "VBMR_Griffon_SCORPION.jpg",
-  "KNDS EuroMain (Leopard 2 A7V)": WKC + "Leopard_2A7_(Randers_2022).jpg",
-  "PzH 2000":                 WKC + "PzH_2000_(cropped).jpg",
-  "HIMARS":                   WKC + "M142_HIMARS.jpg",
-  "M270 MLRS":                WKC + "M270_MLRS.jpg",
-  "ARCHER 155mm":             WKC + "Archer_artillery_system.jpg",
-  "AS-90 Braveheart":         WKC + "AS-90_Braveheart.jpg",
-  "M109A7 Paladin":           WKC + "M109A6_Paladin.jpg",
-  "Zuzana 2":                 WKC + "Zuzana_2.jpg",
-  // Missiles / SAM
-  "Patriot PAC-3":            WKC + "MIM-104_Patriot.jpg",
-  "S-400 Triumf":             WKC + "S-400_missile_system_2019.jpg",
-  "Iron Dome":                WKC + "Iron_Dome_battery_near_Ashkelon.jpg",
-  "THAAD":                    WKC + "THAAD_Battery.jpg",
-  "NASAMS":                   WKC + "NASAMS.jpg",
-  "David's Sling":            WKC + "David%27s_Sling_Defense_System.jpg",
-  "Arrow 3":                  WKC + "Arrow_3_missile_system.jpg",
-  "ASTER 30 SAMP/T":          WKC + "SAMP-T.jpg",
-  "Javelin FGM-148":          WKC + "Javelin_missile_launched.jpg",
-  "SCALP/Storm Shadow":       WKC + "Storm_Shadow_Missile_MOD_45155538.jpg",
-  "Tomahawk Block V":         WKC + "Tomahawk_Block_IV_cruise_missile.jpg",
-  "AGM-158 JASSM-ER":         WKC + "AGM-158_JASSM.jpg",
-  "Meteor BVRAAM":            WKC + "Meteor_BVR_missile.jpg",
-  "AIM-120D AMRAAM":          WKC + "AIM-120C-7_AMRAAM.jpg",
-  "NSM Naval Strike Missile": WKC + "Naval_Strike_Missile.jpg",
-  "Harpoon Block II":         WKC + "AGM-84_Harpoon.jpg",
-  "BrahMos":                  WKC + "BrahMos_Aerospace.jpg",
-  "Kinzhal":                  WKC + "Kh-47M2_Kinzhal.jpg",
-  "Barak 8 LRSAM":            WKC + "Barak_8.jpg",
-  "Spike NLOS":               WKC + "Spike_NLOS_missile.jpg",
-  "Stinger FIM-92":           WKC + "FIM-92_Stinger.jpg",
-  "Starstreak HVM":           WKC + "Starstreak_missile.jpg",
-  "IRIS-T SLM":               WKC + "IRIS-T_SLM.jpg",
-  "Switchblade 600":          WKC + "AeroVironment_Switchblade_600.jpg",
-  "Switchblade 300":          WKC + "AeroVironment_Switchblade_300.jpg",
-  "Taurus KEPD 350":          WKC + "Taurus_KEPD_350.jpg",
-  "SPEAR 3":                  WKC + "SPEAR3.jpg",
-  "Exocet MM40 Block 3":      WKC + "Exocet_MM40.jpg",
-  "RIM-161 SM-3":             WKC + "RIM-161_SM-3.jpg",
-  "SM-6 Standard Missile":    WKC + "SM-6.jpg",
-  // Naval - Submarines
-  "Virginia-class Submarine":    WKC + "USS_Virginia_(SSN_774)_underway.jpg",
-  "Astute-class Submarine":      WKC + "HMS_Astute_at_HMNB_Clyde.jpg",
-  "Suffren-class Submarine":     WKC + "Suffren_at_Cape_Brun_off_Toulon_on_26_July_2020.jpg",
-  "Columbia-class Submarine":    WKC + "Columbia-class_submarine.jpg",
-  "Dreadnought-class Submarine": WKC + "Dreadnought-class_submarine.jpg",
-  "Le Triomphant-class":         WKC + "Le_Triomphant.jpg",
-  "Borei-class Submarine":       WKC + "SSBN-Borei.jpg",
-  "Yasen-class Submarine":       WKC + "Kazan_submarine.jpg",
-  "Seawolf-class Submarine":     WKC + "USS_Connecticut.jpg",
-  "Vanguard-class Submarine":    WKC + "HMS_Vanguard_(S28).jpg",
-  "Type 212 Submarine":          WKC + "U212_type_submarine.jpg",
-  "Soryu-class Submarine":       WKC + "JS_Soryu.jpg",
-  "Scorpene-class Submarine":    WKC + "Scorpene_Submarine.jpg",
-  "KSS-III Submarine":           WKC + "KSS-III_submarine.jpg",
-  "Gotland-class Submarine":     WKC + "HSwMS_Gotland.jpg",
-  "Taigei-class Submarine":      WKC + "JS_Taigei.jpg",
-  // Naval - Surface
-  "Arleigh Burke Flight III":    WKC + "USS_Arleigh_Burke_(DDG-51)_FRAMv1.jpg",
-  "Zumwalt-class Destroyer":     WKC + "USS_Zumwalt_(DDG-1000).jpg",
-  "Type 45 Daring-class":        WKC + "HMS_Diamond_(D34)_MOD_45147547.jpg",
-  "Type 055 Destroyer":          WKC + "Type_055_destroyer.jpg",
-  "Type 26 Frigate":             WKC + "HMS_Glasgow_(50733966826).jpg",
-  "FREMM Frigate":               WKC + "FREMM_DA_Martinengo.jpg",
-  "Constellation-class Frigate": WKC + "FFG-62.jpg",
-  "Horizon-class Frigate":       WKC + "FS_Forbin_(D620).jpg",
-  "Visby-class Corvette":        WKC + "HMS_Helsingborg_K31.jpg",
-  "Sa'ar 6 Corvette":            WKC + "INS_Magen.jpg",
-  "Gowind-class Corvette":       WKC + "Gowind2500.jpg",
-  "Gerald R. Ford-class":        WKC + "USS_Gerald_R._Ford_(CVN-78).jpg",
-  "Queen Elizabeth-class":       WKC + "HMS_Queen_Elizabeth_(R08)_(41426987832).jpg",
-  "Charles de Gaulle":           WKC + "Charles_de_Gaulle_porte-avions.jpg",
-  "Mistral-class LHD":           WKC + "Mistral_class_BPC.jpg",
-  "INS Vikrant":                 WKC + "INS_Vikrant_(R11)_2022.jpg",
-  // Radar / Sensors
-  "AN/TPY-2":                    WKC + "AN-TPY-2_radar.jpg",
-  "SPY-6 AMDR":                  WKC + "AN-SPY-6_radar.jpg",
-  "TRML-4D":                     WKC + "TRML-4D.jpg",
-  // Space
-  "GPS III Satellite":           WKC + "GPS_Block_IIIA.jpg",
-  "X-37B Space Plane":           WKC + "X-37B_OTV-5_landing.jpg",
-  // UGV / Autonomous
-  "THeMIS UGV":                  WKC + "THeMIS_UGV.jpg",
-  "Vision 60 Q-UGV":             WKC + "Ghost_Robotics_Vision_60.jpg",
-  // Misc
-  "Trophy APS":                  WKC + "Trophy-APS-hatzerim-1.jpg",
-  "JLTV":                        WKC + "Joint_Light_Tactical_Vehicle.jpg",
-  // ── UAVs (recent additions) ──────────────────────────────────────────────
-  "Bayraktar Akinci":            WKC + "Bayraktar_Ak%C4%B1nc%C4%B1_UCAV.jpg",
-  "TAI ANKA-S":                  WKC + "TAI_Anka_UAV.jpg",
-  "TAI Aksungur":                WKC + "TAI_Aksungur.jpg",
-  "Elbit Hermes 450":            WKC + "Hermes_450.jpg",
-  "Elbit Hermes 900":            WKC + "Hermes_900_at_the_Paris_Air_Show_2019.jpg",
-  "IAI Heron 1 (Machatz-1)":    WKC + "IAI_Heron_1.jpg",
-  "IAI Eitan (Heron 10)":        WKC + "IAI_Eitan.jpg",
-  "Heron TP":                    WKC + "IAI_Eitan.jpg",
-  "CH-4B Rainbow (Caihong-4B)": WKC + "CH-4_UAV.jpg",
-  "Wing Loong II":               WKC + "Wing_Loong_II.jpg",
-  "MQ-25 Stingray":              WKC + "MQ-25_Stingray.jpg",
-  "RQ-170 Sentinel":             WKC + "RQ-170_Sentinel_at_Kandahar_Airfield.jpg",
-  "Northrop Grumman MQ-8C Fire Scout": WKC + "MQ-8C_Fire_Scout.jpg",
-  "Sukhoi S-70 Okhotnik-B":     WKC + "S-70_Okhotnik-B_UAV.jpg",
-  "Shahed-136":                  WKC + "Shahed-136.jpg",
-  "Shahed-131":                  WKC + "Shahed-131.jpg",
-  "Shahed-129":                  WKC + "Shahed_129.jpg",
-  "Mohajer-6":                   WKC + "Mohajer-6_drone.jpg",
-  "Airbus Zephyr S":             WKC + "Airbus_Zephyr_S.jpg",
-  "ZALA Lancet-3":               WKC + "Lancet_loitering_munition.jpg",
-  "Orlan-10":                    WKC + "Orlan-10.jpg",
-  "BZK-005 Chang Eagle":         WKC + "BZK-005.jpg",
-  "Black Hornet 4 (PRS-IV)":    WKC + "Black_Hornet_Nano.jpg",
-  "AeroVironment Switchblade 300": WKC + "AeroVironment_Switchblade_300.jpg",
-  "AeroVironment Switchblade 600": WKC + "AeroVironment_Switchblade_600.jpg",
-  "MQ-9B SeaGuardian":           WKC + "MQ-9_Reaper_in_flight_(disheveled).jpg",
-  "MQ-9B SkyGuardian / Protector RG Mk.1": WKC + "MQ-9_Reaper_in_flight_(disheveled).jpg",
-  "WB Group FlyEye":             WKC + "FlyEye_UAV.jpg",
-  "WB Group Warmate":            WKC + "WB_Warmate.jpg",
-  "Insitu ScanEagle":            WKC + "ScanEagle.jpg",
-  "MQ-28A Ghost Bat":            WKC + "MQ-28_Ghost_Bat.jpg",
-  "Orion MALE / UCAV":           WKC + "Kronshtadt_Orion.jpg",
-  "Elbit Skylark 3":             WKC + "Elbit_Skylark_III.jpg",
-  "Saab / UMS Skeldar V-200":    WKC + "Skeldar_V-200.jpg",
-  // ── Missiles (recent additions) ─────────────────────────────────────────
-  "9M723 Iskander-M":            WKC + "9K720_Iskander.jpg",
-  "3M-54 Kalibr (Club)":         WKC + "Kalibr_cruise_missile.jpg",
-  "3M22 Zircon (Tsirkon)":       WKC + "3M22_Zircon_missile.jpg",
-  "Kh-101 / Kh-102":             WKC + "Kh-101_cruise_missile.jpg",
-  "DF-17 Hypersonic Glide Vehicle": WKC + "DF-17_parade_2019.jpg",
-  "UVision Hero-120":            WKC + "Hero-120_loitering_munition.jpg",
-  // ── Land vehicles (recent additions) ────────────────────────────────────
-  "T-15 Armata IFV":             WKC + "T-15_Armata.jpg",
-  "Kurganets-25 IFV":            WKC + "Kurganets-25.jpg",
-  "Type 99A MBT":                WKC + "ZTZ99A.jpg",
-  "Type 15 Light Tank":          WKC + "Type_15_tank.jpg",
-  "ZBD-04A IFV":                 WKC + "ZBD-04A.jpg",
-  "Dingo II MRAP":               WKC + "ATF_Dingo_II.jpg",
-  "Fennek (Spähpanzer)":         WKC + "Fennek.jpg",
-  "Bushmaster PMV (Protected Mobility Vehicle)": WKC + "Bushmaster_PMV.jpg",
-  "CENTAURO II B2 (VBC-120)":    WKC + "Centauro_B2.jpg",
-  "VCC-80 Dardo IFV":            WKC + "VCC-80_Dardo.jpg",
-  "BTR-82AM":                    WKC + "BTR-82A.jpg",
-};
-
-// Wikipedia article title overrides for products whose names differ from their article titles
-const WIKI_TITLES = {
-  "F-35 Lightning II": "Lockheed Martin F-35 Lightning II",
-  "F-22 Raptor": "Lockheed Martin F-22 Raptor",
-  "Rafale F4": "Dassault Rafale",
-  "Eurofighter Typhoon": "Eurofighter Typhoon",
-  "Gripen E": "Saab JAS 39 Gripen",
-  "KF-21 Boramae": "KAI KF-21 Boramae",
-  "Patriot PAC-3": "MIM-104 Patriot",
-  "S-400 Triumf": "S-400 missile system",
-  "Iron Dome": "Iron Dome",
-  "THAAD": "Terminal High Altitude Area Defense",
-  "Virginia-class Submarine": "Virginia-class submarine",
-  "Astute-class Submarine": "Astute-class submarine",
-  "Suffren-class Submarine": "Suffren-class submarine",
-  "M1A2 Abrams SEPv3": "M1 Abrams",
-  "Leopard 2A7+": "Leopard 2",
-  "K2 Black Panther": "K2 Black Panther",
-  "Leclerc": "AMX-56 Leclerc",
-  "MQ-9 Reaper": "General Atomics MQ-9 Reaper",
-  "Harfang MALE": "EADS Harfang",
-  "Patroller MALE": "Safran Patroller",
-  "EC725 Caracal": "H225M Caracal",
-  "SA 342 Gazelle": "Aérospatiale Gazelle",
-  "AS 532 Cougar": "Aérospatiale SA 332 Super Puma",
-  "Bayraktar TB2": "Bayraktar TB2",
-  "K9 Thunder": "K9 Thunder",
-  "CAESAR": "CAESAR howitzer",
-  "PzH 2000": "Panzerhaubitze 2000",
-  "Type 26 Frigate": "Type 26 frigate",
-  "FREMM Frigate": "FREMM multipurpose frigate",
-  "F-15EX Eagle II": "McDonnell Douglas F-15 Eagle",
-  "F/A-18E/F Super Hornet": "Boeing F/A-18E/F Super Hornet",
-  "Su-57 Felon": "Sukhoi Su-57",
-  "J-20 Mighty Dragon": "Chengdu J-20",
-  "HAL Tejas Mk2": "HAL Tejas",
-  "B-21 Raider": "Northrop Grumman B-21 Raider",
-  "B-2 Spirit": "Northrop Grumman B-2 Spirit",
-  "A-10 Thunderbolt II": "Fairchild Republic A-10 Thunderbolt II",
-  "AH-64E Apache Guardian": "Boeing AH-64 Apache",
-  "UH-60M Black Hawk": "Sikorsky UH-60 Black Hawk",
-  "NH90": "NHIndustries NH90",
-  "Tigre HAD": "Eurocopter Tiger",
-  "CH-47F Chinook": "Boeing CH-47 Chinook",
-  "V-22 Osprey": "Bell Boeing V-22 Osprey",
-  "C-17 Globemaster III": "Boeing C-17 Globemaster III",
-  "A400M Atlas": "Airbus A400M Atlas",
-  "KC-46 Pegasus": "Boeing KC-46 Pegasus",
-  "MQ-4C Triton": "Northrop Grumman MQ-4C Triton",
-  "RQ-4 Global Hawk": "Northrop Grumman RQ-4 Global Hawk",
-  "XQ-58 Valkyrie": "Kratos XQ-58 Valkyrie",
-  "Bayraktar TB3": "Bayraktar TB3",
-  "Switchblade 600": "AeroVironment Switchblade",
-  "Tomahawk Block V": "Tomahawk (missile)",
-  "SCALP/Storm Shadow": "Storm Shadow",
-  "AGM-158 JASSM-ER": "AGM-158 JASSM",
-  "Meteor BVRAAM": "MBDA Meteor",
-  "AIM-120D AMRAAM": "AIM-120 AMRAAM",
-  "Hellfire AGM-114R": "AGM-114 Hellfire",
-  "Javelin FGM-148": "FGM-148 Javelin",
-  "NSM Naval Strike Missile": "Naval Strike Missile",
-  "Harpoon Block II": "AGM-84 Harpoon",
-  "ASTER 30 SAMP/T": "Aster 30",
-  "David's Sling": "David's Sling",
-  "AGM-183A ARRW": "AGM-183 ARRW",
-  "Kinzhal": "Kh-47M2 Kinzhal",
-  "Arleigh Burke Flight III": "Arleigh Burke-class destroyer",
-  "Type 45 Daring-class": "Type 45 destroyer",
-  "Horizon-class Frigate": "Horizon-class frigate",
-  "Mistral-class LHD": "Mistral-class amphibious assault ship",
-  "Gerald R. Ford-class": "Gerald R. Ford-class aircraft carrier",
-  "Queen Elizabeth-class": "Queen Elizabeth-class aircraft carrier",
-  "Charles de Gaulle": "French aircraft carrier Charles de Gaulle",
-  "Columbia-class Submarine": "Columbia-class submarine",
-  "Dreadnought-class Submarine": "Dreadnought-class submarine",
-  "Le Triomphant-class": "Le Triomphant-class submarine",
-  "Challenger 3": "Challenger 2",
-  "T-14 Armata": "T-14 Armata",
-  "Merkava Mk 4M": "Merkava",
-  "VBCI": "VBCI",
-  "CV90 Mk IV": "CV90",
-  "Puma IFV": "Puma (IFV)",
-  "Boxer MRAV": "Boxer (armoured fighting vehicle)",
-  "Stryker ICVV": "Stryker",
-  "M270 MLRS": "M270 Multiple Launch Rocket System",
-  "HIMARS": "M142 HIMARS",
-  "ARCHER 155mm": "Archer artillery system",
-  "GPS III Satellite": "GPS Block III",
-  "SBIRS GEO": "Space Based Infrared System",
-  "X-37B Space Plane": "Boeing X-37",
-  "AN/ALQ-99 Jammer": "EA-18G Growler",
-  "F-16 Block 70/72": "General Dynamics F-16 Fighting Falcon",
-  "E-7A Wedgetail": "Boeing E-7",
-  "P-8A Poseidon": "Boeing P-8 Poseidon",
-  "E-2D Advanced Hawkeye": "Northrop Grumman E-2 Hawkeye",
-  "KC-135 Stratotanker": "Boeing KC-135 Stratotanker",
-  "MQ-1C Gray Eagle": "General Atomics MQ-1C Gray Eagle",
-  "Namer APC": "Namer",
-  "Bradley M2A4": "M2 Bradley",
-  "Zumwalt-class Destroyer": "Zumwalt-class destroyer",
-  "Starstreak HVM": "Starstreak",
-  "BrahMos": "BrahMos",
-  "SM-6 Standard Missile": "RIM-174 Standard ERAM",
-  "Arjun Mk-1A": "Arjun (tank)",
-  "Su-35S Flanker-E": "Sukhoi Su-35",
-  "Tornado IDS": "Panavia Tornado",
-  "AV-8B Harrier II": "McDonnell Douglas AV-8B Harrier II",
-  "Heron TP": "IAI Heron",
-  "Wing Loong II": "CAIG Wing Loong II",
-  "AC-130J Ghostrider": "Lockheed AC-130",
-  "Taurus KEPD 350": "Taurus (missile)",
-  "IRIS-T SLM": "IRIS-T",
-  "Arrow 3": "Arrow 3",
-  "Barak 8 LRSAM": "Barak 8",
-  "RIM-161 SM-3": "RIM-161 Standard Missile 3",
-  "Type 055 Destroyer": "Type 055 destroyer",
-  "INS Vikrant": "INS Vikrant (2013)",
-  "K21 IFV": "K21 infantry fighting vehicle",
-  "JLTV": "Joint Light Tactical Vehicle",
-  "M109A7 Paladin": "M109 howitzer",
-  "AS-90 Braveheart": "AS-90",
-  "SPY-6 AMDR": "AN/SPY-6",
-  "AN/TPY-2": "AN/TPY-2",
-  "EA-18G Growler": "Boeing EA-18G Growler",
-  "RC-135V/W Rivet Joint": "Boeing RC-135",
-  "Exocet MM40 Block 3": "Exocet",
-  "RBS-15 Mk4": "RBS-15",
-  "Visby-class Corvette": "Visby-class corvette",
-  "Type 212 Submarine": "Type 212 submarine",
-  "Soryu-class Submarine": "Sōryū-class submarine",
-  "AGM-88G AARGM-ER": "AGM-88 HARM",
-  "Seawolf-class Submarine": "Seawolf-class submarine",
-  "Vanguard-class Submarine": "Vanguard-class submarine",
-  "Taigei-class Submarine": "Taigei-class submarine",
-  "Gotland-class Submarine": "Gotland-class submarine",
-  "Isaac Peral-class Submarine": "Isaac Peral-class submarine",
-  "KSS-III Submarine": "KSS-III submarine",
-  "Borei-class Submarine": "Borei-class submarine",
-  "Yasen-class Submarine": "Yasen-class submarine",
-  "DG100 Autonomous USV": "Unmanned surface vehicle",
-  "IDEFX Autonomous UUV": "Autonomous underwater vehicle",
-  "Marder IFV": "Marder (IFV)",
-  "AMX-10RC": "AMX-10 RC",
-  "Altay Tank": "Altay (tank)",
-  "Sa'ar 6 Corvette": "Sa'ar 6-class corvette",
-  "Gowind-class Corvette": "Gowind-class corvette",
-  "Constellation-class Frigate": "Constellation-class frigate",
-  "MEKO A-200": "MEKO",
-  "Independence-class LCS": "Independence-class littoral combat ship",
-  "NASAMS": "NASAMS",
-  "Mistral MANPADS": "Mistral (missile)",
-  "Stinger FIM-92": "FIM-92 Stinger",
-  "Spike NLOS": "Spike (missile)",
-  "Spike ER2": "Spike (missile)",
-  // Iconic / newly added
-  "B-52H Stratofortress": "Boeing B-52 Stratofortress",
-  "SR-71 Blackbird": "Lockheed SR-71 Blackbird",
-  "F-117 Nighthawk": "Lockheed F-117 Nighthawk",
-  "F-14 Tomcat": "Grumman F-14 Tomcat",
-  "E-3 Sentry AWACS": "Boeing E-3 Sentry",
-  "C-130J Super Hercules": "Lockheed C-130 Hercules",
-  "Tu-160 Blackjack": "Tupolev Tu-160",
-  "MiG-29 Fulcrum": "Mikoyan MiG-29",
-  "Mirage 2000-5": "Dassault Mirage 2000",
-  "MH-60R Seahawk": "Sikorsky SH-60 Seahawk",
-  "AW101 Merlin HM2": "AgustaWestland AW101",
-  "MQ-28A Ghost Bat": "Boeing MQ-28 Ghost Bat",
-  "F/A-18C Hornet": "McDonnell Douglas F/A-18 Hornet",
-  "Dassault nEUROn UCAV": "Dassault nEUROn",
-  // Extended product catalog
-  "Bayraktar Kizilelma": "Baykar Kızılelma",
-  "Shahed-136": "Shahed-136",
-  "HAROP": "IAI Harop",
-  "MICA NG": "MICA (missile)",
-  "Brimstone 3": "Brimstone (missile)",
-  "CAMM-ER": "CAMM (missile)",
-  "Type 10 Hitomaru": "Type 10 tank",
-  "VBMR Griffon": "Griffon (vehicle)",
-  "LRU (Lance-Roquettes Unitaire)": "M270 Multiple Launch Rocket System",
-  "Syracuse IV": "Syracuse (satellite)",
-  "Helios 2": "Hélios 2",
-  "SATCOM Terminal AN/TSC-156": "Wideband Global SATCOM",
-  "Cyber Operations Platform": "Cyberattack",
-  "SPECTRA EW Suite": "SPECTRA (avionics)",
-  "AN/TPS-80 G/ATOR": "AN/TPS-80",
-  "Trophy APS": "Trophy (countermeasure)",
-  "Iron Fist APS": "Iron Fist (countermeasure)",
-  "Piranha V": "Piranha (armored personnel carrier)",
-  "Pandur II": "Pandur II",
-  "VT-4 Tank": "VT-4",
-  "Scorpene-class Submarine": "Scorpène-class submarine",
-  "LRASM AGM-158C": "Long Range Anti-Ship Missile",
-  "VL-MICA": "MICA (missile)",
-  "Akash-NG": "Akash (missile)",
-  "SPYDER-MR": "SPYDER (missile)",
-  "Eurodrone MALE": "Eurodrone",
-  "PrSM Precision Strike Missile": "Precision Strike Missile",
-  "Sea Venom": "Sea Venom (missile)",
-  "HNLMS De Ruyter-class": "De Zeven Provinciën-class frigate",
-  "Type 31 Frigate": "Type 31 frigate",
-  "F126 Frigate": "F126 frigate",
-  "Zuzana 2": "Zuzana howitzer",
-  "Lynx KF41": "Lynx (IFV)",
-  "8x8 Eitan APC": "Eitan (APC)",
-  "WGS-11 Satellite": "Wideband Global SATCOM",
-  "Pleiades Neo": "Pléiades Neo",
-  "AN/APG-81 AESA Radar": "AN/APG-81",
-  "CAESAR NG (Next Gen)": "CAESAR howitzer",
-  "NGAD (Next Gen Air Dominance)": "Next Generation Air Dominance",
-  "F-16 Viper (F-16V)": "General Dynamics F-16 Fighting Falcon",
-  "Tempest / GCAP": "BAE Systems Tempest",
-  "SCAF / NGF": "Future Combat Air System",
-  "AGM-158B JASSM-ER": "AGM-158 JASSM",
-  "PrSM (Precision Strike Missile)": "Precision Strike Missile",
-  "ATACMS Block IVA": "MGM-140 ATACMS",
-  "Storm Shadow / SCALP EG": "Storm Shadow",
-  "Meteor BVR Missile": "MBDA Meteor",
-  "SPEAR 3": "MBDA SPEAR",
-  "NSM (Naval Strike Missile)": "Naval Strike Missile",
-  "Exocet MM40 Block 3C": "Exocet",
-  "LRASM": "Long Range Anti-Ship Missile",
-  "Gowind Corvette": "Gowind-class corvette",
-  "Type 23 Frigate": "Type 23 frigate",
-  "CSO Optical Satellite": "Composante Spatiale Optique",
-  "MUOS-5 Satellite": "Mobile User Objective System",
-  "Milani / Michibiki": "Michibiki",
-  "Falcon Shield C-UAS": "Counter-drone technology",
-  "Lynx QC (Quick Command)": "Lynx (IFV)",
-  "AMV35 IFV": "AMV (armored vehicle)",
-  "Oerlikon Skyshield": "Skyshield",
-  "Mistral SHORAD": "Mistral SHORAD",
-  "Sea Fire 500": "Sea Fire (radar)",
-  "RBE2-AA AESA": "RBE2",
-  "KRONOS Grand Naval": "EMPAR",
-  "TRML-4D": "TRML-4D",
-  "ELM-2084 MMR": "ELM-2084",
-  "SMART-L MM/N": "SMART-L",
-  "AN/APG-83 SABR": "AN/APG-83",
-  "SeaSpray 7500E": "Seaspray (radar)",
-  "Watchkeeper WK450": "Watchkeeper WK450",
-  "Crotale NG": "Crotale NG",
-  "VL MICA": "MICA (missile)",
-  "Bushmaster M242": "M242 Bushmaster",
-  "Harpoon Block II+ER": "AGM-84 Harpoon",
-  "Javelin FGM-148F": "FGM-148 Javelin",
-  // Do not infer the appearance of an unmanned system from another platform.
-  "Lattice AI Platform": "Anduril Industries",
-  "Sentry Tower": "Anduril Industries",
-  "V-BAT VTOL Drone": "Martin UAV V-Bat",
-  "Vision 60 Q-UGV": "Ghost Robotics",
-  "Leonidas HPM System": "Counter-electronics High Power Microwave Advanced Missile Project",
-  "Maven Smart System": "Project Maven",
-  "AIP Artificial Intelligence Platform": "Joint All-Domain Command and Control",
-  "Switchblade 300": "AeroVironment Switchblade",
-  "Puma AE UAS": "AeroVironment Puma",
-  "JUMP 20 VTOL UAS": "AeroVironment",
-  "Trinity F90+": "Quantum-Systems",
-  "Vector UAV": "Quantum-Systems",
-  "DG100 Autonomous USV": "Sea Hunter (ship)",
-  "IDEFX Autonomous UUV": "Boeing Orca (autonomous underwater vehicle)",
-  "Harmattan Combat Drone": "ScanEagle",
-  "Harmattan Layered Air Defense": "Sky Sabre",
-  "Harmattan EW Suite": "EC-130H Compass Call",
-  "Harmattan C2 Platform": "Blue Force Tracking",
-  "THeMIS UGV": "THeMIS",
-  "Type-X RCV": "Milrem Robotics",
-  // ── UAVs added in recent sessions ───────────────────────────────────────
-  "Bayraktar Akinci": "Baykar Bayraktar Akıncı",
-  "TAI ANKA-S": "TAI Anka",
-  "TAI Aksungur": "TAI Aksungur",
-  "TAI Anka-III": "TAI Anka",
-  "Elbit Hermes 450": "Elbit Hermes 450",
-  "Elbit Hermes 900": "Elbit Hermes 900",
-  "IAI Heron 1 (Machatz-1)": "IAI Heron",
-  "IAI Eitan (Heron 10)": "IAI Eitan",
-  "CH-4B Rainbow (Caihong-4B)": "CASC Rainbow",
-  "CH-5 Rainbow (Caihong-5)": "CASC Rainbow",
-  "Wing Loong III (翼龙-3)": "CAIG Wing Loong II",
-  "TB001 Twin-Tailed Scorpion": "CAIG Wing Loong II",
-  "GJ-11 'Sharp Sword'": "Hongdu GJ-11",
-  "MQ-25 Stingray": "Boeing MQ-25 Stingray",
-  "RQ-170 Sentinel": "Lockheed Martin RQ-170 Sentinel",
-  "Northrop Grumman MQ-8C Fire Scout": "Northrop Grumman MQ-8C Fire Scout",
-  "Sukhoi S-70 Okhotnik-B": "Sukhoi S-70 Okhotnik-B",
-  "Kronshtadt Altius-RU": "Sokol Altius",
-  "Orion MALE / UCAV": "Kronshtadt Orion",
-  "Shahed-131": "HESA Shahed 136",
-  "Shahed-129": "Shahed 129",
-  "Mohajer-6": "Qods Mohajer-6",
-  "Airbus Zephyr S": "Airbus Zephyr",
-  "Leonardo Falco EVO": "Selex ES Falco",
-  "ZALA Lancet-3": "ZALA Lancet",
-  "Orlan-10": "Orlan-10",
-  "KUB-BLA Kamikaze UAV": "ZALA Lancet",
-  "BZK-005 Chang Eagle": "Harbin BZK-005",
-  "Black Hornet 4 (PRS-IV)": "Teledyne FLIR Black Hornet Nano",
-  "AeroVironment Switchblade 300": "AeroVironment Switchblade",
-  "AeroVironment Switchblade 600": "AeroVironment Switchblade",
-  "MQ-9B SkyGuardian / Protector RG Mk.1": "General Atomics MQ-9 Reaper",
-  "MQ-9B SeaGuardian": "General Atomics MQ-9 Reaper",
-  "Airbus SIRTAP": "Airbus SIRTAP",
-  "Tekever AR5": "Tekever",
-  "Tekever StormShroud": "Tekever",
-  "WB Group FlyEye": "WB Electronics FlyEye",
-  "WB Group Warmate": "WB Electronics Warmate",
-  "Insitu ScanEagle": "Insitu ScanEagle",
-  "DRDO TAPAS BH-201 (Rustom-2)": "TAPAS-BH201",
-  "HAL CATS Warrior": "Combat Air Teaming System",
-  "Saab / UMS Skeldar V-200": "Skeldar V-200",
-  "Aeronautics Orbiter 4": "Orbiter (UAV)",
-  "Elbit Skylark 3": "Elbit Skylark",
-  "Eurodrone (MALE RPAS)": "Eurodrone",
-  "Malloy T-150": "Malloy Aeronautics",
-  "KAI KUS-FS Tactical UAV": "Korea Aerospace Industries",
-  "Nordic Unmanned Staaker BG-200": "Nordic Unmanned",
-  // ── Missiles added in recent sessions ────────────────────────────────────
-  "9M723 Iskander-M": "9K720 Iskander",
-  "3M-54 Kalibr (Club)": "Kalibr (missile family)",
-  "3M22 Zircon (Tsirkon)": "3M22 Zircon",
-  "Kh-101 / Kh-102": "Kh-101",
-  "DF-17 Hypersonic Glide Vehicle": "DF-17",
-  "DF-21D Anti-Ship Ballistic Missile": "DF-21",
-  "PL-15 Air-to-Air Missile": "PL-15",
-  "YJ-12B Anti-Ship Missile": "YJ-12",
-  "Sea Ceptor (CAMM)": "CAMM (missile family)",
-  "S-350E Vityaz SAM": "S-350 Vityaz",
-  "HJ-12 Anti-Tank Missile": "HJ-12",
-  "Type 12 Surface-to-Ship Missile": "Type 12 surface-to-ship missile",
-  "UVision Hero-120": "UVision Air",
-  // ── Land vehicles added in recent sessions ────────────────────────────────
-  "BMP-3M Upgrade": "BMP-3",
-  "BTR-82AM": "BTR-80",
-  "T-15 Armata IFV": "T-15 Armata",
-  "Kurganets-25 IFV": "Kurganets-25",
-  "Type 99A MBT": "Type 99 tank",
-  "Type 15 Light Tank": "Type 15 tank",
-  "ZBD-04A IFV": "ZBD-04",
-  "Dingo II MRAP": "ATF Dingo",
-  "Fennek (Spähpanzer)": "Fennek",
-  "Bushmaster PMV (Protected Mobility Vehicle)": "Bushmaster Protected Mobility Vehicle",
-  "CENTAURO II B2 (VBC-120)": "Centauro (tank destroyer)",
-  "VCC-80 Dardo IFV": "Dardo (infantry fighting vehicle)",
-  // ── Corrected image mappings ─────────────────────────────────────────────
-  // These products previously showed the illustrated placeholder because their
-  // name (or old mapping) matched no English Wikipedia article with a lead image.
-  // Each title below was verified to return a real photo via the pageimages API.
-  // (Duplicate keys are intentional here — JS keeps the last value, so these win.)
-  "E-7A Wedgetail": "Boeing E-7 Wedgetail",
-  "Piranha V": "Mowag Piranha",
-  "SPYDER-MR": "SPYDER",
-  "Pleiades Neo": "Pléiades (satellite)",
-  "Tempest / GCAP": "Global Combat Air Programme",
-  "Isaac Peral-class Submarine": "S-80 Plus-class submarine",
-  "AMV35 IFV": "Patria AMV",
-  "Mistral SHORAD": "Mistral (missile)",
-  "ELM-2084 MMR": "EL/M-2084",
-  "Puma AE UAS": "AeroVironment RQ-20 Puma",
-  "VBL (Véhicule Blindé Léger)": "Panhard VBL",
-  "PVP (Petit Véhicule Protégé)": "Panhard PVP",
-  "Z-10 Fierce Thunderbolt": "CAIC Z-10",
-  "Z-20 Medium Transport": "Harbin Z-20",
-  "Surion KUH-1": "KAI KUH-1 Surion",
-  "Luna NG Tactical UAS": "EMT Luna X-2000",
-  "Rubis-class SSN": "Rubis-class submarine",
-  "Trafalgar-class SSN": "Trafalgar-class submarine",
-  "Challenger 2 / 2 LEP MBT": "Challenger 2",
-  "F-2 Viper Zero": "Mitsubishi F-2",
-  "Oyashio-class SSK": "Oyashio-class submarine",
-  "Type 90 MBT": "Type 90 tank",
-  "Jangbogo-I (Type 209/1200) SSK": "Chang Bogo-class submarine",
-  "Jangbogo-II (Type 214) SSK": "Son Won-il-class submarine",
-  "Su-27S / Su-30SM Flanker": "Sukhoi Su-30SM",
-  "Su-25SM Frogfoot": "Sukhoi Su-25",
-  "Su-34M Fullback": "Sukhoi Su-34",
-  "MiG-31BM Foxhound": "Mikoyan MiG-31",
-  "T-72B3 / T-72B3M MBT": "T-72",
-  "T-80BVM / T-80U MBT": "T-80",
-  "T-90A / T-90M Proryv MBT": "T-90",
-  "Kilo / Improved Kilo SSK": "Kilo-class submarine",
-  "Varshavyanka SSK (Pr.636.3)": "Kilo-class submarine",
-  "Delta IV SSBN (Pr.667BDRM)": "Delta-class submarine",
-  "Akula SSN (Pr.971)": "Akula-class submarine",
-  "Oscar II SSGN (Pr.949A)": "Oscar-class submarine",
-  "J-10C Firebird": "Chengdu J-10",
-  "J-11/J-11B Flanker-L": "Shenyang J-11",
-  "J-16 Strike Flanker": "Shenyang J-16",
-  "H-6K/N Badger": "Xian H-6",
-  "Type 039/A/B Yuan-class SSK": "Type 039A submarine",
-  "Bayraktar Kizilelma": "Bayraktar Kızılelma",
-  "Syracuse IV": "Communications satellite",
-  "DG100 Autonomous USV": "Unmanned surface vehicle",
-  "IDEFX Autonomous UUV": "Autonomous underwater vehicle",
-};
-
-// Builds a Wikipedia (EN) source link for a product. Reuses the WIKI_TITLES
-// override map (product name → exact article title) that already drives the
-// product photos, falling back to the product name itself. Wikipedia is used
-// here as an INTERMEDIATE, openly-verifiable reference — the encyclopaedia
-// itself cites primary sources (manufacturer specs, Jane's, government docs)
-// at the bottom of each article, which is where a reader should ultimately go.
 function wikipediaSourceUrl(name) {
-  if (!name) return null;
-  const title = (WIKI_TITLES[name] || name).replace(/ /g, "_");
-  return `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
+ return "https://en.wikipedia.org/wiki/Special:Search?search="+encodeURIComponent(name);
 }
-
 // YouTube presentation video IDs — verified directly from official manufacturer websites
 // Format: product name (must match seed data exactly) → YouTube video ID
 const YOUTUBE_VIDEOS = {
@@ -874,108 +461,8 @@ export default function Products() {
   // YouTube video availability: track which product names have a broken/deleted video
   const [brokenVideos, setBrokenVideos] = useState(new Set());
 
-  // Wikipedia image cache: fetched client-side for every product on load
-  const [wikiImages, setWikiImages] = useState({});     // productId → url
-  const [primaryErr, setPrimaryErr] = useState({});     // productId → true when DB url failed
-  const [wikiErr, setWikiErr] = useState({});           // productId → true when wiki url failed
-  const [staticErr, setStaticErr] = useState({});       // productId → true when static fallback url failed
-  const fetchedIds = useRef(new Set());
-
-  const fetchWikiImage = useCallback(async (productId, productName) => {
-    if (fetchedIds.current.has(productId)) return;
-    fetchedIds.current.add(productId);
-    const title = (WIKI_TITLES[productName] || productName).replace(/ /g, '_');
-
-    // Primary: MediaWiki pageimages API — returns pre-generated thumbs at the exact size requested.
-    // More reliable than the REST summary API which can return full-res URLs or sizes Wikimedia
-    // hasn't pre-generated (causing 404s on the <img> element).
-    try {
-      const r = await fetch(
-        `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&format=json&pithumbsize=400&origin=*`
-      );
-      if (r.ok) {
-        const d = await r.json();
-        const pages = d.query?.pages;
-        const src = pages && Object.values(pages)[0]?.thumbnail?.source;
-        if (src) {
-          setWikiImages(prev => ({ ...prev, [productId]: src }));
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn('[Products] Wikipedia pageimages fetch failed for', productName, e?.message);
-    }
-
-    // Fallback: REST summary API — use the thumbnail URL as-is (it's a pre-generated size)
-    try {
-      const r = await fetch(
-        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
-      );
-      if (r.ok) {
-        const d = await r.json();
-        const src = d.thumbnail?.source || d.originalimage?.source;
-        if (src) setWikiImages(prev => ({ ...prev, [productId]: src }));
-      }
-    } catch (e) {
-      console.warn('[Products] Wikipedia REST fetch failed for', productName, e?.message);
-    }
-  }, []);
-
-  // Pre-fetch Wikipedia images, staggered in batches to avoid rate-limiting
-  // the Wikipedia REST API when the full catalog (140+ products) is visible.
-  useEffect(() => {
-    const BATCH_SIZE = 8;
-    const BATCH_DELAY_MS = 250;
-    const timeouts = [];
-    filteredProducts.slice((currentPage-1)*ITEMS_PER_PAGE,currentPage*ITEMS_PER_PAGE).forEach((p, i) => {
-      if(protectedMedia(p))return;
-      const delay = Math.floor(i / BATCH_SIZE) * BATCH_DELAY_MS;
-      if (delay === 0) {
-        fetchWikiImage(p.id, p.name);
-      } else {
-        timeouts.push(setTimeout(() => fetchWikiImage(p.id, p.name), delay));
-      }
-    });
-    return () => timeouts.forEach(clearTimeout);
-  }, [filteredProducts, fetchWikiImage,currentPage]);
-
-
-  // Convert a raw Wikimedia upload URL to its thumb variant (more reliably served).
-  // e.g. .../commons/a/ab/file.jpg  →  .../commons/thumb/a/ab/file.jpg/400px-file.jpg
-  const toWikiThumb = (url) => {
-    if (!url) return null;
-    if (url.includes('/thumb/')) return url;
-    const m = url.match(/\/commons\/([a-f0-9]\/[a-f0-9]{2})\/(.+?)(\?.*)?$/i);
-    if (!m) return url;
-    return `https://upload.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/400px-${m[2]}`;
-  };
-
-  // Choose which image URL to show for a product.
-  // Priority: 1) Wikipedia API thumbnail  2) DB url  3) STATIC_PRODUCT_IMAGES (Special:FilePath, most stable)
-  // Returns null only when all three sources have failed (triggers the illustrated placeholder).
-  const resolveImgSrc = (productId, dbUrl, productName) => {
-    if(photos[productName])return photos[productName].src;
-    if(noProxy.has(productName))return null;
-    const wikiSrc = wikiImages[productId];
-    if (wikiSrc && !wikiErr[productId]) return wikiSrc;
-    if (dbUrl && !primaryErr[productId] && !(/ScanEagle|Watchkeeper_WK450|XQ-58A_Valkyrie|Dassault_Rafale_C|AN-TPS-80_CTOR|EA-18G_Growler/i.test(dbUrl)&&!/ScanEagle|Watchkeeper|XQ-58|Rafale F4|AN\/TPS-80|EA-18G/i.test(productName))) return dbUrl;
-    const staticSrc = STATIC_PRODUCT_IMAGES[productName];
-    if (staticSrc && !staticErr[productId]) return staticSrc;
-    return null;
-  };
-
-  const handleImgError = (ev, productId, imgSrc) => {
-    ev.target.style.display = 'none';
-    if (imgSrc === wikiImages[productId]) {
-      setWikiErr(prev => ({ ...prev, [productId]: true }));
-    } else if (Object.values(STATIC_PRODUCT_IMAGES).includes(imgSrc)) {
-      setStaticErr(prev => ({ ...prev, [productId]: true }));
-    } else {
-      setPrimaryErr(prev => ({ ...prev, [productId]: true }));
-    }
-  };
-
-  const goToCompanyProfile = (e, manufacturer) => {
+  const [illustrated,setIllustrated]=useState(false);
+const goToCompanyProfile = (e, manufacturer) => {
     e.stopPropagation();
     const brand=canonical(manufacturer);
     if(briefs.some(b=>b.manufacturer===brand)){navigate("/private-players?company="+encodeURIComponent(brand));return}
@@ -1011,6 +498,7 @@ export default function Products() {
 
   useEffect(() => {
     let filtered = sourced?products.filter(p=>p.summary):products;
+    if(illustrated)filtered=filtered.filter(p=>photos[p.name]);
 
     if(usage)filtered=filtered.filter(p=>usageOf(p)===usage);
     if (selectedCategory !== "all") {
@@ -1040,7 +528,7 @@ export default function Products() {
 
     setFilteredProducts(filtered);
     setCurrentPage(1);
-  }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products,sourced,usage]);
+  }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products,sourced,illustrated,usage]);
 
   const getCategoryIcon = (category) => {
     const cat = CATEGORIES.find(c => c.value === category);
@@ -1267,9 +755,10 @@ export default function Products() {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap text-xs">
+        <button aria-pressed={illustrated} className={illustrated?"bg-slate-900 text-white px-4 py-2 rounded-full":"border border-slate-300 rounded-full px-4 py-2"} onClick={()=>setIllustrated(!illustrated)}>{illustrated?"✓ ":""}With images · {products.filter(p=>photos[p.name]).length}</button>
         <button aria-pressed={sourced} className={sourced?"bg-teal-800 text-white px-4 py-2 rounded-full":"border border-teal-200 text-teal-800 bg-teal-50 rounded-full px-4 py-2"} onClick={()=>setSourced(!sourced)}>{sourced?"✓ ":""}Manufacturer sources · {briefs.length}</button>
         <select aria-label="Filter by product use" className="border rounded-lg bg-white py-2 px-3 max-w-full" value={usage} onChange={e=>setUsage(e.target.value)}><option value="">All uses</option>{[...new Set(products.map(usageOf))].sort().map(v=><option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}</select>
-        <button className="text-slate-600 underline" onClick={()=>{setUsage("");setSearchTerm("");setSelectedCategory("all");setSelectedSubType("all");setSelectedManufacturer("all");setSourced(false);navigate("/products",{replace:true})}}>Reset filters</button>
+        <button className="text-slate-600 underline" onClick={()=>{setIllustrated(false);setUsage("");setSearchTerm("");setSelectedCategory("all");setSelectedSubType("all");setSelectedManufacturer("all");setSourced(false);navigate("/products",{replace:true})}}>Reset filters</button>
         {unavailable&&<span role="alert">Archive unavailable. Showing sourced profiles only.</span>}
       </div>
       {/* Products Grid */}
@@ -1297,26 +786,8 @@ export default function Products() {
             >
               {/* Image or Placeholder */}
               <div className="h-40 bg-slate-100 relative">
-                {(() => {
-                  if(protectedMedia(product))return <EquipmentVisual key={product.id} item={product}/>;
-                  const imgSrc = resolveImgSrc(product.id, product.image_url, product.name);
-                  return imgSrc ? (
-                    <img
-                      key={imgSrc}
-                      src={imgSrc}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                      onError={(ev) => handleImgError(ev, product.id, imgSrc)}
-                    />
-                  ) : (
-                    <ProductIllustration
-                      category={product.category}
-                      productType={product.product_type}
-                      name={product.name}
-                    />
-                  );
-                })()}
-                <span className={`absolute top-2 right-2 text-xs font-medium px-2 py-0.5 rounded-full border ${getStatusStyle(product.status)}`}>
+                <EquipmentVisual key={product.id} item={product}/>
+<span className={`absolute top-2 right-2 text-xs font-medium px-2 py-0.5 rounded-full border ${getStatusStyle(product.status)}`}>
                   {product.editorial?"PRODUCT BRIEF":product.status.toUpperCase()}
                 </span>
                 {FLAGSHIP_PRODUCTS[product.name] && !compareMode && (
@@ -1480,27 +951,9 @@ export default function Products() {
                     {selectedForCompare.map(product => (
                       <th key={product.id} className="text-center p-4">
                         <div className="flex flex-col items-center gap-2">
-                          {(() => {
-                            if(protectedMedia(product))return <div className="w-28 h-20 rounded-lg overflow-hidden bg-slate-100 relative flex items-center justify-center"><EquipmentVisual item={product} compact/></div>;
-                            return (
-                              <div className="w-20 h-20 rounded-lg border border-slate-200 overflow-hidden bg-slate-100 relative flex items-center justify-center">
-                                <ProductIllustration category={product.category} productType={product.product_type} name={product.name} className="absolute inset-0" />
-                                {(() => {
-                                  const cmpSrc = resolveImgSrc(product.id, product.image_url, product.name);
-                                  return cmpSrc ? (
-                                    <img
-                                      key={cmpSrc}
-                                      src={cmpSrc}
-                                      alt={product.name}
-                                      className="w-full h-full object-cover relative z-10"
-                                      onError={(ev) => handleImgError(ev, product.id, cmpSrc)}
-                                    />
-                                  ) : null;
-                                })()}
-                              </div>
-                            );
-                          })()}
-                          <span className="text-slate-900 font-medium text-sm">{product.name}</span>
+                          <div className="w-28 h-20 rounded-lg overflow-hidden bg-slate-100 relative flex items-center justify-center"><EquipmentVisual key={product.id} item={product} compact/></div>
+{photos[product.name]&&<small className="text-slate-600">{photos[product.name].label}</small>}
+<span className="text-slate-900 font-medium text-sm">{product.name}</span>
                           <span className="text-xs text-slate-500">{product.manufacturer}</span><PhotoCredit item={product}/>
                         </div>
                       </th>
@@ -1600,31 +1053,8 @@ export default function Products() {
 
             {/* Header Image – fixed height, never collapses */}
             <div className="bg-slate-100 flex-shrink-0 relative" style={{height:photos[selectedProduct.name]?"min(38vh, 360px)":"13rem"}}>
-              {(() => {
-                if(protectedMedia(selectedProduct))return <EquipmentVisual key={selectedProduct.id} item={selectedProduct}/>;
-                const modalImgSrc = resolveImgSrc(selectedProduct.id, selectedProduct.image_url, selectedProduct.name);
-                if (modalImgSrc) {
-                  return (
-                    <img
-                      key={modalImgSrc}
-                      src={modalImgSrc}
-                      alt={selectedProduct.name}
-                      className="w-full h-full object-cover"
-                      onError={(ev) => handleImgError(ev, selectedProduct.id, modalImgSrc)}
-                    />
-                  );
-                }
-                return (
-                  <ProductIllustration
-                    category={selectedProduct.category}
-                    productType={selectedProduct.product_type}
-                    name={selectedProduct.name}
-                    className="absolute inset-0"
-                  />
-                );
-              })()}
-              {!protectedMedia(selectedProduct)&&<div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />}
-              <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${getStatusStyle(selectedProduct.status)}`}>
+              <EquipmentVisual key={selectedProduct.id} item={selectedProduct}/>
+<span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${getStatusStyle(selectedProduct.status)}`}>
                 {selectedProduct.editorial?"PRODUCT BRIEF":selectedProduct.status.toUpperCase()}
               </span>
             </div>
@@ -1748,7 +1178,7 @@ export default function Products() {
                   className="inline-flex items-center gap-1.5 text-sm text-blue-800 hover:text-blue-900 hover:underline"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  {(photos[selectedProduct.name]?.reference || selectedProduct.source_url) ? "Primary source" : "Reference article (Wikipedia)"}
+                  {(photos[selectedProduct.name]?.reference || selectedProduct.source_url) ? "Primary source" : "Search Wikipedia"}
                 </a>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
                   Manufacturer links document the product’s purpose. Archive specifications and status may be outdated. Images are illustrative.
@@ -1768,7 +1198,8 @@ export default function Products() {
         open={flagshipOpen}
         product={flagshipEntry?.product}
         detail={flagshipEntry?.detail}
-        imgSrc={flagshipEntry ? resolveImgSrc(flagshipEntry.product.id, flagshipEntry.product.image_url, flagshipEntry.product.name) : null}
+        visual={flagshipEntry&&<EquipmentVisual key={flagshipEntry.product.id} item={flagshipEntry.product}/>}
+        credit={flagshipEntry&&<PhotoCredit item={flagshipEntry.product}/>} 
         onClose={() => setFlagshipOpen(false)}
         onNavigateToProduct={(name) => {
           const p = products.find(p => p.name === name);
