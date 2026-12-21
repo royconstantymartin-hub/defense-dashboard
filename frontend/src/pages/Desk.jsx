@@ -1,6 +1,6 @@
 import React,{useEffect,useRef} from "react";
 import {mountDesk} from "./deskView";
-import QualityPanel from "./QualityPanel";
+
 import "./desk.css";
 import {getLogoUrls} from "@/lib/companyLogos";
 
@@ -22,5 +22,5 @@ function issuerLogos(name) {
 export default function Desk({market=false}){
   const node=useRef(null);
   useEffect(()=>mountDesk(node.current,market,issuerLogos),[market]);
-  return <div className="space-y-4"><div className="di" ref={node}/><QualityPanel/></div>;
+  return <div className="space-y-4"><div className="di" ref={node}/></div>;
 }
