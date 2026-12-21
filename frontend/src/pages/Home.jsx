@@ -211,7 +211,7 @@ function ArticleCard({ article }) {
 // ── Shortcut tiles ───────────────────────────────────────────────────────────
 const SHORTCUTS = [
   { to: "/markets", icon: TrendingUp, label: "Market Activity", desc: "Closing prices & estimates" },
-  { to: "/announcements", icon: Activity, label: "Announcements", desc: "Latest defense intel" },
+  { to: "/announcements", icon: Activity, label: "Programme events", desc: "Contracts, deliveries and trials" },
   { to: "/ma-activity", icon: Handshake, label: "M&A Activity", desc: "Mergers & acquisitions" },
   { to: "/private-players", icon: Lock, label: "Defense Players", desc: "Companies we track" },
   { to: "/expenditures", icon: Globe, label: "Countries", desc: "Defense budgets by country" },
@@ -236,8 +236,8 @@ export default function Home() {
 
   // 2) Latest intel — 8 most recent articles (with images).
   useEffect(() => {
-    axios.get(`${API}/news?limit=8&hours=168`)
-      .then((res) => setNews((res.data || []).slice(0, 8)))
+    axios.get(`${API}/news?limit=30&hours=168&language=en`)
+      .then((res) => setNews((res.data || []).filter(a=>/^en(?:[-_]|$)/i.test(a.language||"")).slice(0, 8)))
       .catch(() => setNews([]))
       .finally(() => setNewsLoading(false));
   }, []);
@@ -253,6 +253,7 @@ export default function Home() {
         .then((res) => {
           const out = [];
           for (const a of res.data) {
+            if(!/^en(?:[-_]|$)/i.test(a.language||""))continue;
             const companyNames = Array.isArray(a.companies) ? a.companies : [];
             let player = null;
             for (const cname of companyNames) {
@@ -413,9 +414,9 @@ export default function Home() {
       {/* 3. Latest intel — 8 article cards (image-top format) */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-heading text-lg font-bold text-slate-900">Latest intel</h2>
+          <h2 className="font-heading text-lg font-bold text-slate-900">Latest news · English</h2>
           <Link to="/announcements" className="text-xs text-blue-700 hover:text-blue-900 flex items-center gap-1 font-medium">
-            View all <ArrowRight className="w-3 h-3" />
+            Programme events <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
         {news.length === 0 ? (
