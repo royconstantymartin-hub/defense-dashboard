@@ -104,6 +104,72 @@ const CATEGORY_SUBTYPES = {
   space: SPACE_SUBTYPES,
 };
 
+// The subject of a photo must be the item. Airframes, ships and lookalikes
+// are not acceptable substitutes for a missing sensor or equipment photo.
+const cc="https://creativecommons.org/licenses/by-sa/4.0/";
+const commons="https://commons.wikimedia.org/wiki/File:";
+const photos={
+ "RBE2-AA AESA":{
+   src:"https://upload.wikimedia.org/wikipedia/commons/0/05/Thales_RBE2_AESA.jpg",
+   source:commons+"Thales_RBE2_AESA.jpg",credit:"Tiraden",license:cc,
+   label:"RBE2 AESA · Exhibition model",alt:"Scale model of the Thales RBE2 AESA radar at the 2015 Paris Air Show",
+   note:"The RBE2 is the radar inside the Rafale’s nose. This model shows the antenna and its mounting assembly outside the aircraft.",
+   reference:"https://www.thalesgroup.com/en/print/pdf/node/10566"
+ },
+ "Toutatis":{
+   src:"https://en.defence-ua.com/media/contentimages/bfa6a3416fb26da1.jpeg",
+   source:"https://en.defence-ua.com/industries/renault_will_build_drones_after_all_this_time_with_thales_targeting_1000_toutatis_units_month-18856.html",
+   credit:"Thales via Defense Express",label:"TOUTATIS · Loitering munition",alt:"Thales TOUTATIS loitering munition",
+   note:"TOUTATIS is a loitering munition developed by Thales. The air vehicle itself is the expendable munition.",
+   reference:"https://lp.thalesgroup.com/AFCEA2025"
+ },
+ "ELM-2084 MMR":{
+   src:"https://upload.wikimedia.org/wikipedia/commons/a/a7/ELTA_ELM-2084_MMR.JPG",
+   source:commons+"ELTA_ELM-2084_MMR.JPG",credit:"US Missile Defense Agency · Public domain",
+   label:"ELM-2084 · Radar",alt:"ELTA ELM-2084 multi-mission radar"
+ },
+ "SMART-L MM/N":{
+   src:"https://upload.wikimedia.org/wikipedia/commons/8/8c/Thales_SMART-L_radar.png",
+   source:commons+"Thales_SMART-L_radar.png",credit:"Defensie · CC0",
+   label:"SMART-L · Family reference",alt:"Thales SMART-L naval radar, variant unspecified"
+ },
+ "Spy'Ranger 330 SDT-L":{
+   src:"https://upload.wikimedia.org/wikipedia/commons/9/99/Thales_Spy_Ranger.jpg",
+   source:commons+"Thales_Spy_Ranger.jpg",credit:"Tiraden",license:cc,
+   label:"Spy’Ranger · Family reference",alt:"Thales Spy’Ranger, variant unspecified"
+ }
+};
+const noProxy=new Set([
+ "Sea Fire 500","KRONOS Grand Naval","Falcon Shield C-UAS","Patria Passive Radar","Sentry Tower","SPY-6 AMDR",
+ "SPECTRA EW Suite","Pulsar EW System","Hivemind AI Pilot","SG-1 Foresight","EW-Inferenz AI Platform",
+ "AN/ALQ-99 Jammer","AN/APG-81 AESA Radar","AN/APG-83 SABR","SeaSpray 7500E","Leonidas HPM System",
+ "Lattice AI Platform","Maven Smart System","AIP Artificial Intelligence Platform","Cyber Operations Platform",
+ "Ghost-X Autonomous Aircraft","Roadrunner-M Interceptor","Fury UCAV","Altius-600M","Heron Systems AI Dogfighter",
+ "Quantum Systems Vector","Alta Ares Acrab","Sahara","Sonora","Gobi","Tekever AR5","Tekever AR3 StormShroud",
+ "Type-X RCV","Trinity F90+","JUMP 20 VTOL UAS","Tytan TI-1 METIS","Helsing HX-2","Wing Loong III (翼龙-3)",
+ "TB001 Twin-Tailed Scorpion","KUB-BLA Kamikaze UAV","Shahed-131","DG100 Autonomous USV","IDEFX Autonomous UUV",
+ "Syracuse IV","SCAF / NGF","MGCS (Main Ground Combat System)","MUOS-5 Satellite","Milani / Michibiki","WGS-11 Satellite"
+]);
+const protectedMedia = p=>p.editorial||photos[p.name]||noProxy.has(p.name)||p.product_type==="airborne_radar"||p.product_type==="software";
+function PhotoCredit({item}){
+ const photo=photos[item.name];
+ if(!photo)return null;
+ return <span className="text-[11px] leading-4 text-slate-500 block mt-1 font-normal" onClick={e=>e.stopPropagation()}>
+ <a className="underline" href={photo.source} target="_blank" rel="noopener noreferrer">{photo.credit}</a>
+ {photo.license&&<> · <a className="underline" href={photo.license} target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></>}</span>
+}
+function EquipmentVisual({item,compact=false}){
+ const [failed,setFailed]=useState(false);
+ const photo=photos[item.name];
+ if(photo&&!failed)return <div className="absolute inset-0 bg-slate-100 flex flex-col items-center">
+ <img src={photo.src} alt={photo.alt} referrerPolicy="no-referrer" className="w-full object-contain flex-1 min-h-0" onError={()=>setFailed(true)}/>
+ {!compact&&<span className="text-[11px] font-medium py-1 bg-slate-900 w-full text-center text-white">{photo.label}</span>}
+ </div>;
+ if(compact)return <div className="bg-white rounded p-1"><ManufacturerLogo name={item.manufacturer} sizeClass="w-10 h-10" fallback={<Building2 size={26}/>}/></div>;
+ return <><ProductMark item={{...item,role:item.role||item.product_type.replace(/_/g," ")}}/>
+ {!item.editorial&&<span className="absolute inset-x-0 bottom-1 text-center text-[10px] text-slate-300">No confirmed photo available</span>}</>;
+}
+
 function ProductMark({item}){
  const Icon=CATEGORIES.find(c=>c.value===item.category)?.icon||Package;
  return <div className="absolute inset-0 flex flex-col items-center justify-center gap-3" style={{background:"radial-gradient(ellipse at top right,#195361,#122339 78%)"}}>
@@ -575,8 +641,8 @@ const WIKI_TITLES = {
   "AMV35 IFV": "AMV (armored vehicle)",
   "Oerlikon Skyshield": "Skyshield",
   "Mistral SHORAD": "Mistral SHORAD",
-  "Sea Fire 500": "Frégate de défense et d'intervention",
-  "RBE2-AA AESA": "Dassault Rafale",
+  "Sea Fire 500": "Sea Fire (radar)",
+  "RBE2-AA AESA": "RBE2",
   "KRONOS Grand Naval": "EMPAR",
   "TRML-4D": "TRML-4D",
   "ELM-2084 MMR": "ELM-2084",
@@ -589,19 +655,9 @@ const WIKI_TITLES = {
   "Bushmaster M242": "M242 Bushmaster",
   "Harpoon Block II+ER": "AGM-84 Harpoon",
   "Javelin FGM-148F": "FGM-148 Javelin",
-  // AI / Autonomous systems — mapped to visually similar real systems
+  // Do not infer the appearance of an unmanned system from another platform.
   "Lattice AI Platform": "Anduril Industries",
   "Sentry Tower": "Anduril Industries",
-  "Ghost-X Autonomous Aircraft": "Kratos XQ-58 Valkyrie",
-  "Roadrunner-M Interceptor": "Anduril Industries",
-  "Pulsar EW System": "EC-130H Compass Call",
-  "Fury UCAV": "Northrop Grumman X-47B",
-  "Altius-600M": "STM Kargu",
-  "SG-1 Foresight": "Shield AI",
-  "HX-2 Autonomous Drone": "General Atomics MQ-20 Avenger",
-  "EW-Inferenz AI Platform": "AN/ALQ-99",
-  "Heron Systems AI Dogfighter": "DARPA Air Combat Evolution",
-  "Hivemind AI Pilot": "Shield AI",
   "V-BAT VTOL Drone": "Martin UAV V-Bat",
   "Vision 60 Q-UGV": "Ghost Robotics",
   "Leonidas HPM System": "Counter-electronics High Power Microwave Advanced Missile Project",
@@ -872,7 +928,7 @@ export default function Products() {
     const BATCH_DELAY_MS = 250;
     const timeouts = [];
     filteredProducts.slice((currentPage-1)*ITEMS_PER_PAGE,currentPage*ITEMS_PER_PAGE).forEach((p, i) => {
-      if(p.editorial)return;
+      if(protectedMedia(p))return;
       const delay = Math.floor(i / BATCH_SIZE) * BATCH_DELAY_MS;
       if (delay === 0) {
         fetchWikiImage(p.id, p.name);
@@ -898,9 +954,11 @@ export default function Products() {
   // Priority: 1) Wikipedia API thumbnail  2) DB url  3) STATIC_PRODUCT_IMAGES (Special:FilePath, most stable)
   // Returns null only when all three sources have failed (triggers the illustrated placeholder).
   const resolveImgSrc = (productId, dbUrl, productName) => {
+    if(photos[productName])return photos[productName].src;
+    if(noProxy.has(productName))return null;
     const wikiSrc = wikiImages[productId];
     if (wikiSrc && !wikiErr[productId]) return wikiSrc;
-    if (dbUrl && !primaryErr[productId]) return dbUrl;
+    if (dbUrl && !primaryErr[productId] && !(/ScanEagle|Watchkeeper_WK450|XQ-58A_Valkyrie|Dassault_Rafale_C|AN-TPS-80_CTOR|EA-18G_Growler/i.test(dbUrl)&&!/ScanEagle|Watchkeeper|XQ-58|Rafale F4|AN\/TPS-80|EA-18G/i.test(productName))) return dbUrl;
     const staticSrc = STATIC_PRODUCT_IMAGES[productName];
     if (staticSrc && !staticErr[productId]) return staticSrc;
     return null;
@@ -1240,7 +1298,7 @@ export default function Products() {
               {/* Image or Placeholder */}
               <div className="h-40 bg-slate-100 relative">
                 {(() => {
-                  if(product.editorial)return <ProductMark item={product}/>;
+                  if(protectedMedia(product))return <EquipmentVisual key={product.id} item={product}/>;
                   const imgSrc = resolveImgSrc(product.id, product.image_url, product.name);
                   return imgSrc ? (
                     <img
@@ -1299,6 +1357,7 @@ export default function Products() {
                   </div>
                 </div>
                 
+                <PhotoCredit item={product}/>
                 {product.summary&&<p className="text-sm leading-5 text-slate-600 mt-3">{product.summary}</p>}
                 {product.source_url&&<a href={product.source_url} onClick={e=>e.stopPropagation()} target="_blank" rel="noopener noreferrer" className="inline-block text-xs mt-2 text-teal-700">Manufacturer ↗</a>}
                 <div className="flex flex-wrap gap-1.5 mt-3">
@@ -1422,7 +1481,7 @@ export default function Products() {
                       <th key={product.id} className="text-center p-4">
                         <div className="flex flex-col items-center gap-2">
                           {(() => {
-                            const CmpIcon = getCategoryIcon(product.category);
+                            if(protectedMedia(product))return <div className="w-28 h-20 rounded-lg overflow-hidden bg-slate-100 relative flex items-center justify-center"><EquipmentVisual item={product} compact/></div>;
                             return (
                               <div className="w-20 h-20 rounded-lg border border-slate-200 overflow-hidden bg-slate-100 relative flex items-center justify-center">
                                 <ProductIllustration category={product.category} productType={product.product_type} name={product.name} className="absolute inset-0" />
@@ -1442,7 +1501,7 @@ export default function Products() {
                             );
                           })()}
                           <span className="text-slate-900 font-medium text-sm">{product.name}</span>
-                          <span className="text-xs text-slate-500">{product.manufacturer}</span>
+                          <span className="text-xs text-slate-500">{product.manufacturer}</span><PhotoCredit item={product}/>
                         </div>
                       </th>
                     ))}
@@ -1540,9 +1599,9 @@ export default function Products() {
             </button>
 
             {/* Header Image – fixed height, never collapses */}
-            <div className="h-52 bg-slate-100 flex-shrink-0 relative">
+            <div className="bg-slate-100 flex-shrink-0 relative" style={{height:photos[selectedProduct.name]?"min(38vh, 360px)":"13rem"}}>
               {(() => {
-                if(selectedProduct.editorial)return <ProductMark item={selectedProduct}/>;
+                if(protectedMedia(selectedProduct))return <EquipmentVisual key={selectedProduct.id} item={selectedProduct}/>;
                 const modalImgSrc = resolveImgSrc(selectedProduct.id, selectedProduct.image_url, selectedProduct.name);
                 if (modalImgSrc) {
                   return (
@@ -1564,7 +1623,7 @@ export default function Products() {
                   />
                 );
               })()}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+              {!protectedMedia(selectedProduct)&&<div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />}
               <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${getStatusStyle(selectedProduct.status)}`}>
                 {selectedProduct.editorial?"PRODUCT BRIEF":selectedProduct.status.toUpperCase()}
               </span>
@@ -1602,6 +1661,8 @@ export default function Products() {
                 </span>
               </div>
 
+              <PhotoCredit item={selectedProduct}/>
+              {photos[selectedProduct.name]?.note&&<p className="text-sm text-slate-700 leading-6">{photos[selectedProduct.name].note}</p>}
               {/* YouTube Presentation Video */}
               {YOUTUBE_VIDEOS[selectedProduct.name] && !brokenVideos.has(selectedProduct.name) && (
                 <div>
@@ -1681,13 +1742,13 @@ export default function Products() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Sources & references</p>
                 <a
-                  href={selectedProduct.source_url || wikipediaSourceUrl(selectedProduct.name)}
+                  href={photos[selectedProduct.name]?.reference || selectedProduct.source_url || wikipediaSourceUrl(selectedProduct.name)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-sm text-blue-800 hover:text-blue-900 hover:underline"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  {selectedProduct.source_url ? "Primary source" : "Reference article (Wikipedia)"}
+                  {(photos[selectedProduct.name]?.reference || selectedProduct.source_url) ? "Primary source" : "Reference article (Wikipedia)"}
                 </a>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
                   Manufacturer links document the product’s purpose. Archive specifications and status may be outdated. Images are illustrative.
