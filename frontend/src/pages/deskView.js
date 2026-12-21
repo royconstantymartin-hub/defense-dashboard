@@ -1,5 +1,5 @@
 export function mountDesk(root,market,logos=()=>[]){
- let data,disposed=false,loading=false,error=false,lang='',term='',region='',sort='d5',limit=9,only=false;
+ let data,disposed=false,loading=false,error=false,term='',region='',sort='d5',limit=9,only=false;
  let stars=new Set();
  try{stars=new Set(JSON.parse(localStorage.getItem('di-symbols')||'[]'));}catch{}
  const e=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
@@ -23,9 +23,9 @@ export function mountDesk(root,market,logos=()=>[]){
   });
  }
  function prices(){
-  const list=rows();
+  const list=rows().filter(r=>market||(!r.stale&&!r.failed&&Number.isFinite(r.d5)));
   const head='<tr><th>Issuer</th><th>Close</th><th>1D</th><th>5D</th><th class="wide">22 sessions</th>'+(market?'<th>Est. cap · bn</th><th>Shares · m</th><th>Shares dated</th>':'')+'</tr>';
-  const body=list.slice(0,market?100:6).map(r=>{
+  const body=list.slice(0,market?list.length:5).map(r=>{
    const marked=stars.has(r.symbol),state=r.failed?'Last fetch failed':!r.asof?'Awaiting data':r.stale?'Stale':'';
    const usable=!r.failed&&!r.stale;
    return '<tr><td><div class="issuer"><button class="star" data-k="star" data-v="'+e(r.symbol)+'" aria-label="Watch '+e(r.name)+'" aria-pressed="'+marked+'">'+(marked?'★':'☆')+'</button>'+brand(r.name)+'<div><a target="_blank" rel="noreferrer" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/"><b>'+e(r.name)+'</b></a><span class="meta">'+e(r.symbol)+'</span></div></div></td><td>'+num(r.price)+' '+e(r.ccy)+'<div class="meta">'+date(r.asof)+'</div>'+(state?'<div class="down">'+state+'</div>':'')+'</td><td>'+pct(usable?r.d1:null)+'</td><td>'+pct(usable?r.d5:null)+'</td><td class="wide">'+chart(r.series)+'</td>'+(market?'<td>'+(usable&&r.cap?num(r.cap/1e9,3)+' '+e(r.ccy):'—')+'</td><td>'+num(r.shares? r.shares/1e6:null,3)+'</td><td>'+date(r.sharesDate)+'</td>':'')+'</tr>';
@@ -62,7 +62,7 @@ export function mountDesk(root,market,logos=()=>[]){
  function articles(){
   const seen=new Set(),matches=data.news.filter(n=>{
    const k=n.title?.trim().toLowerCase();
-   if(!k||seen.has(k)||href(n.url)==='#'||(lang&&lang!==n.language)||!(k+' '+n.source).toLowerCase().includes(term.toLowerCase()))return false;
+   if(!k||seen.has(k)||href(n.url)==='#'||!(k+' '+n.source).toLowerCase().includes(term.toLowerCase()))return false;
    seen.add(k);return true;
   });
   return matches.slice(0,limit).map((n,i)=>'<a class="item story '+(i?'':'feature')+'" href="'+href(n.url)+'" target="_blank" rel="noreferrer">'+
@@ -74,26 +74,26 @@ export function mountDesk(root,market,logos=()=>[]){
   const valid=data.rows.filter(r=>r.asof&&!r.failed&&!r.stale),news=data.news;
   const card=(a,b,c)=>'<span title="'+e(c)+'"><b>'+b+'</b> '+a+'</span>';
   const search='<input aria-label="Search" type="search" placeholder="'+(market?'Issuer or symbol':'Headline or source')+'" value="'+e(term)+'">';
-  const links='<div class="flex"><a href="'+(market?'/':'/markets')+'">'+(market?'← Briefing':'Markets ↗')+'</a>'+button('reload','',loading?'Loading…':'Refresh')+'<a href="#quality">Quality ↓</a></div>';
-  const table='<section class="panel"><div class="pad"><div class="bar"><h2>'+(market?'Issuer monitor':'Market movers')+'</h2>'+(market?search:'<a href="/markets">All issuers →</a>')+'</div><div class="flex space">'+button('all','','All',!only)+button('only','','★ Watchlist',only)+button('sort','d5','Top 5D',sort==='d5')+button('sort','losers','Bottom 5D',sort==='losers')+(market?button('sort','name','A–Z',sort==='name')+'<select aria-label="Currency">'+['','EUR','USD','GBP','NOK','SEK'].map(c=>'<option value="'+c+'" '+(c===region?'selected':'')+'>'+(c||'All currencies')+'</option>').join('')+'</select>':'')+'</div></div><div id="di-prices">'+prices()+'</div><div class="foot sep">Yahoo Finance via yfinance · Personal use · Previous completed sessions only. Stars are saved on this device. '+(market?'Swipe across the table for valuation details.':'')+'</div></section>';
-  root.innerHTML='<div class="top"><div><small>DEFENCE INTELLIGENCE &nbsp; / &nbsp; '+date(data.at)+'</small><h1>'+(market?'Listed groups':'Daily briefing')+'</h1><p>'+(market?'Group-level pricing in local currency':'Industry news, market moves and reported deals')+'</p></div>'+links+'</div>'+
+  const links='<div class="flex"><a href="'+(market?'/':'/markets')+'">'+(market?'← Briefing':'Markets ↗')+'</a>'+button('reload','',loading?'Loading…':'Refresh')+'</div>';
+  const table='<section class="panel"><div class="pad"><div class="bar"><h2>'+(market?'Issuer monitor':(sort==='losers'?'Bottom 5 · 5 sessions':'Top 5 · 5 sessions'))+'</h2>'+(market?search:'<a href="/markets">All issuers →</a>')+'</div><div class="flex space">'+button('all','','All',!only)+button('only','','★ Watchlist',only)+button('sort','d5','Gainers · 5D',sort==='d5')+button('sort','losers','Losers · 5D',sort==='losers')+(market?button('sort','name','A–Z',sort==='name')+'<select aria-label="Currency">'+['','EUR','USD','GBP','NOK','SEK'].map(c=>'<option value="'+c+'" '+(c===region?'selected':'')+'>'+(c||'All currencies')+'</option>').join('')+'</select>':'')+'</div></div><div id="di-prices">'+prices()+'</div><div class="foot sep">Yahoo Finance via yfinance · Personal use · Previous completed sessions only. Stars are saved on this device. '+(market?'Swipe across the table for valuation details.':'')+'</div></section>';
+  root.innerHTML='<div class="top"><div><small>DEFENCE INTELLIGENCE &nbsp; / &nbsp; '+date(data.at)+'</small><h1>'+(market?'Listed groups':'Daily briefing')+'</h1><p>'+(market?'Group-level pricing in local currency':'English-language headlines and market moves')+'</p></div>'+links+'</div>'+
     (error?'<div class="alert">Refresh failed. Showing the previous snapshot.</div>':'')+
-    (!news.length||Date.now()-Date.parse(news[0].publishedAt)>86400000?'<div class="alert">No publication in the last 24 hours. Check source coverage.</div>':'')+
+    (!market&&(!news.length||Date.now()-Date.parse(news[0].publishedAt)>86400000)?'<div class="alert">No publication in the last 24 hours. Check source coverage.</div>':'')+
     strip(valid)+'<div class="coverage">'+card('News · 24h',news.filter(n=>Date.now()-Date.parse(n.publishedAt)<86400000).length,'Within latest '+news.length+' entries')+card('Publishers',new Set(news.map(n=>n.source)).size,'Seven-day sample')+card('Recent quotes',valid.length+' / '+data.rows.length,'Dated within five days')+card('Est. market caps',valid.filter(r=>r.cap).length,'With dated share counts')+'</div>'+
     (market?table+'<details open class="panel pad space"><summary>How to read these numbers</summary><p class="foot">Unadjusted daily close before today (UTC). Changes compare one and five trading intervals. GBp is converted to GBP. Market cap is a single-class estimate: close × latest reported shares outstanding, no more than 120 days old. Missing or conflicting counts, stale prices and selected multi-class issuers show no estimate. Group values include civilian activities. No cross-currency total. Click any issuer to check its source.</p><a href="/explore">Explore historical company profiles →</a></details>':
-    '<div class="grid"><section class="panel"><div class="pad"><div class="bar"><h2>News wire</h2>'+search+'</div><div class="flex space">'+['','en','fr'].map(v=>button('lang',v,v.toUpperCase()||'All',v===lang)).join('')+'<span class="meta">Latest '+news.length+' · 7 days</span></div></div><div id="di-news">'+articles()+'</div></section><div class="stack">'+table+'<section class="panel"><div class="bar pad"><h2>Reported transactions</h2><a href="/ma-activity">Archive →</a></div>'+(!data.deals.length?'<p class="pad meta">No transactions to display.</p>':'')+data.deals.map(d=>'<a class="item" target="_blank" rel="noreferrer" href="'+href(d.source_url)+'"><small>'+e(d.deal_class)+' · '+date(d.announced_date)+'</small><p class="dealLine">'+brand(d.acquirer)+'<b>'+e(d.acquirer)+' / '+e(d.target)+' ↗</b>'+brand(d.target)+'</p><span class="meta">'+(d.last_verified_at?'Review dated '+date(d.last_verified_at):'Review undated · verify source')+'</span></a>').join('')+'</section></div></div>');
+    '<div class="grid"><section class="panel"><div class="pad"><div class="bar"><h2>News wire</h2>'+search+'</div><div class="flex space"><span class="meta">English · '+news.length+' · 7 days</span></div></div><div id="di-news">'+articles()+'</div></section><div class="stack">'+table+'</div></div>');
  }
  async function refresh(){
   if(loading)return;
   loading=true;render();
-  try{const response=await fetch('/api/desk',{cache:'no-store'});if(!response.ok)throw Error();data=await response.json();error=false;}catch{error=true;}
+  try{const response=await fetch('/api/desk',{cache:'no-store'});if(!response.ok)throw Error();const next=await response.json();data={...next,news:(next.news||[]).filter(n=>/^en(?:[-_]|$)/i.test(n.language||"")&&n.title&&href(n.url)!=="#")};error=false;}catch{error=true;}
   loading=false;render();
  }
  root.onclick=ev=>{
   const b=ev.target.closest('button');if(!b)return;
   const {k,v}=b.dataset;
   if(k==='reload'){refresh();return;}
-  if(k==='lang'){lang=v;limit=9;}
+  
   if(k==='star'){if(stars.has(v))stars.delete(v);else stars.add(v);try{localStorage.setItem('di-symbols',JSON.stringify([...stars]));}catch{}}
   if(k==='only'||k==='all')only=k==='only';
   if(k==='sort')sort=v;
