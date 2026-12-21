@@ -340,6 +340,7 @@ export function CountryBrief({code}){
  <Trend key={code} code={code}/></div>
  {!!firms.length&&<div className="flex items-center flex-wrap gap-2 text-xs font-medium">{firms.map(n=><Firm key={n} name={n}/>)}</div>}
  {!!items.length&&<div className="flex flex-wrap gap-3 text-sm text-teal-800"><b>Related systems</b>{items.map(n=><a key={n} href={"/products?item="+encodeURIComponent(n)} className="underline">{n}</a>)}</div>}
+ {["GB","ID","ES","SE"].includes(code)&&<a className="block text-sm font-semibold text-teal-800" href={"/contracts?country="+encodeURIComponent(name)}>View contract tracker →</a>}
  <footer className="border-t pt-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>Reviewed 21 Dec 2026</span>{refs.map(([label,i])=><a key={i} href={sources[i]} target="_blank" rel="noreferrer" className="underline">{label} ↗</a>)}</footer>
  </article>
 }
