@@ -22,7 +22,7 @@ from fastapi.encoders import jsonable_encoder
 import quality
 
 PUBLIC_PAGES = {
-    "/", "/home", "/markets", "/explore", "/announcements", "/ma-activity",
+    "/", "/home", "/markets", "/contracts", "/explore", "/announcements", "/ma-activity",
     "/private-players", "/expenditures", "/products", "/follow", "/lexicon",
     "/quiz", "/world-monitor", "/favicon.png", "/favicon.ico", "/manifest.json", "/robots.txt",
 }
