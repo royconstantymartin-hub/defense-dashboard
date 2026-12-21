@@ -373,6 +373,65 @@ for(const [name,path,author,terms,scope] of mediaRows){
   license:free?null:"https://creativecommons.org/licenses/"+terms+"/",
   terms:free?null:"CC "+type.toUpperCase()+" "+version+(region?" "+region.toUpperCase():"")};
 }
+const manufacturerMedia = [
+["CA-1 Europa","https://helsing.ai/assets/image/a10a25aa1a96c79844e0cd352e64ebebfae03c70-1170x2532.png%3Fw%3D1024%26h%3D2216%26fit%3Dcrop%26auto%3Dformat?q=95&w=1920","https://helsing.ai/fr/europa","Helsing","CA-1 Europa · Concept"],
+["Helsing HX-2","https://helsing.ai/assets/image/07705a34ae13558b42b3767f3f0532d079a46190-780x1688.png%3Fw%3D1024%26h%3D2216%26fit%3Dcrop%26auto%3Dformat?q=95&w=1920","https://helsing.ai/fr/hx-2","Helsing","HX-2 · Manufacturer visual"],
+["Patroller MALE","https://www.safran-group.com/sites/default/files/crops/rt_i_3_2/public/paragraph/6822/img/original/SAF2023_0426216.jpg?itok=f6_YQxN6","https://www.safran-group.com/fr/produits-services/patrollertm-systeme-drone-tactique-longue-endurance-multi-missions-multi-capteurs","Safran","Patroller in flight"],
+["DroneSentry-C2 Enterprise","https://images.squarespace-cdn.com/content/v1/660a32624c94dd36e509baf3/1760479584585-C06QDGPF455FOFF6T4NA/C2E_PR_Image1.png","https://www.droneshield.com/media/press-releases/droneshield-launches-dronesentry-c2-enterprise","DroneShield","DroneSentry-C2 Enterprise · Software"],
+["Saildrone Surveyor","https://cdn.prod.website-files.com/6a268da227b7aa2e691442f5/6a2c0b5c6ef833e17f42b4ec_img-surveyor.svg","https://www.saildrone.com/platform/surveyor","Saildrone","Surveyor · Line drawing"],
+["SCANTER 5502 / 5602","https://www.terma.com/media/1sxed2r4/terma-scanter-smr-radar.jpg?center=0.4975090625798559%2C0.5016666666666667&height=960&mode=crop&width=960","https://www.terma.com/products/radars/surface-movement-radar","Terma","SCANTER · Surface movement radar"],
+["RFA ONE","https://www.rfa.space/wp-content/uploads/RFA_frontside_ortho-scaled.png","https://www.rfa.space/rfa-one/","Rocket Factory Augsburg","RFA ONE · Rendering"],
+["TRML-4D","https://dam.hensoldt.net/transform/2b7015d2-da3e-47c6-a692-2296143c045f/DJI-0782-Right-1?format=webp&io=transform%3Afit%2Cwidth%3A1280%2Cheight%3A720&quality=90","https://www.hensoldt.net/fr/products/trml-4d-air-surveillance-and-target-acquisition-radar","HENSOLDT","TRML-4D · Radar at test site"],
+["Challenger 3","https://rbsl.com/img/asset/YXNzZXRzL25ld3MtaW1hZ2VzLzI2MDEtY3IzLWNyZXdlZC1maXJpbmcuanBn/x2601-cr3-crewed-firing.jpg%2Cqp%3Dnews_rectangle%2Cas%3D69ed9b2f03790b1ab59fc59b50be5f4e.pagespeed.ic.-Nq73LLPeL.webp","https://rbsl.com/news-and-events/news/challenger-3-reaches-key-milestone","RBSL","Challenger 3 · Trials"],
+["AN/TPY-2","https://prd-sc102-cdn.rtx.com/raytheon/-/media/ray/what-we-do/missile-defense/strategic-sensor-systems/antpy2-army-navy-transportable-radar-surveillance/2021-04/images/pelham-tpy-2-unit-1-036z_resize.jpg?rev=744c80f6060841a38e192ffd3a6de01b&rid=3c10bf193cd441d78c26f722a4c0dd72","https://www.rtx.com/raytheon/what-we-do/strategic-missile-defense/antpy-2","Raytheon","AN/TPY-2 · Radar unit"],
+["Puma AE UAS","https://www.avinc.com/wp-content/uploads/2026/04/Product-Page_SUA_Puma-3-AE_Hero.webp?quality=100","https://www.avinc.com/solution/puma-3-ae/","AeroVironment","Puma 3 AE · Family reference"],
+["Tomahawk Block V","https://prd-sc102-cdn.rtx.com/raytheon/-/media/ray/what-we-do/sea/tomahawk/2024-03/tomahawk_flight_1600x900.jpg?rev=a7f14a980c714dd9a5fad5c58ae70722&rid=edcd8a86626d4ad385d23f14ac3f8057","https://www.rtx.com/raytheon/what-we-do/sea/tomahawk-cruise-missile","Raytheon","Tomahawk · Block unspecified"],
+["VL-MICA","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0169395_WEB.jpg?itok=w-U7pQfk","https://www.mbda-systems.com/products/force-protection/vl-mica-family/vl-mica","MBDA","VL MICA"],
+["Oerlikon Skyshield","https://www.rheinmetall.com/Rheinmetall%20Group/Systeme%20und%20Produkte/Flugabwehrsysteme/Stationaere%20Flugabwehr/1365/image-thumb__1365__image-container/Rheinmetall-Stationaere-Flugabwehr-Oerlikon-Skyshield.e01c4b45.jpg?1677277833=","https://www.rheinmetall.com/en/products/air-defence-systems/stationary-air-defence","Rheinmetall","Oerlikon Skyshield"],
+["Mistral SHORAD","https://www.mbda-systems.com/sites/mbda/files/inline-images/3000-mistral3-13-article.jpg","https://www.mbda-systems.com/new-milestone-mbda-2000th-mistral-3-has-been-out-production","MBDA","Mistral 3"],
+["Sea Ceptor (CAMM)","https://www.mbda-systems.com/sites/mbda/files/styles/product_system__system_specifications_image__2xl/public/interactive_images/2025-01/sea-ceptor-main-image.png?itok=kfOvr95V","https://www.mbda-systems.com/products/force-protection/camm-family/sea-ceptor","MBDA","Sea Ceptor"],
+["UVision Hero-120","https://uvisionuav.com/wp-content/uploads/2025/08/Hero120_newlogo-Large-1-e1756720532425.png","https://uvisionuav.com/loitering-munitions/hero-120/","UVision","HERO 120"],
+["Tekever AR3 StormShroud","https://www.tekever.com/wp-content/uploads/2026/02/TEKEVER-AR3-Powers-New-RAF-Electronic-Warfare-Capability.jpeg","https://www.tekever.com/news/tekever-ar3-powers-new-raf-electronic-warfare-capability/","TEKEVER","AR3 · StormShroud"],
+["Black Hornet 4 (PRS-IV)","https://defense.flir.com/globalassets/defense/images/product-lync-images/black_hornet_4_close_up-1.jpg","https://defense.flir.com/defense-products/black-hornet-4-prs/","Teledyne FLIR","Black Hornet 4 · Close-up"],
+["Type 26 Frigate","https://www.baesystems.com/dam/jcr%3Af92b3bd7-dca6-414a-85ad-eab6914a3b12","https://www.baesystems.com/en-aus/insight/hunter","BAE Systems","Type 26 · Manufacturer visual"],
+["ARCHER 155mm","https://www.baesystems.com/dam/jcr%3Aa965bd1f-d8f4-4d2c-b860-136bb5e13eea","https://www.baesystems.com/en-us/product/archer","BAE Systems","ARCHER · Mobile artillery"],
+["Mistral MANPADS","https://www.mbda-systems.com/sites/mbda/files/styles/product_system__system_specifications_image__2xl/public/interactive_images/2025-11/mbda_0155692_header.jpg?itok=UiRT2lYG","https://www.mbda-systems.com/products/force-protection/mistral-family/mistral-manpads","MBDA","Mistral · Portable system"],
+["Sea Venom","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0167513_WEB.jpg?itok=y8Q5x8pW","https://www.mbda-systems.com/products/tactical-strike/sea-venom-anl","MBDA","Sea Venom / ANL"],
+["Exocet MM40 Block 3C","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-08/MBDA_0206825_WEB.jpg?itok=bcWKSPJv","https://www.mbda-systems.com/products/deep-strike/exocet-family/exocet-mm40-block-3c","MBDA","Exocet MM40 Block 3C"],
+["AN/APG-83 SABR","https://media.northropgrumman.com/37ccc80a-266a-45fa-a49a-b4720165afac/Northrop%20Grumman%20Drives%20Fleet%20Modernization%20with%201000th%20Delivery%20of%20SABR%20AESA%20Radar%20System_Resized_Original%20file.jpg","https://www.northropgrumman.com/what-we-do/mission-solutions/radars/sabr-scalable-agile-beam-radar-apg-83-aesa","Northrop Grumman","AN/APG-83 · SABR radar"],
+["Leclerc XLR","https://knds.com/_next/image?q=75&url=%2Fsequences%2Fleclerc_image_seq_intro%2FLCRC_HEADER_A_03_00086.webp&w=3840","https://knds.com/fr/produits/systemes/leclerc-xlr","KNDS","Leclerc XLR · Rendering"],
+["DeltaQuad Evo","https://a.storyblok.com/f/294510/4752x2970/c5be46efb1/deltaquad-evo_scale-50_.png/m/768x0/filters%3Aquality%2880%29%3Aformat%28webp%29%3Ano_upscale%28%29","https://www.deltaquad.com/products/evo/","DeltaQuad","Evo · Air vehicle"],
+["Delair DT-26","https://delair.aero/wp-content/uploads/2016/09/02-dt26M-front-300x200.jpg","https://delair.aero/delair-commercial-drones-2/uav-dt26m/","Delair","DT26M · Family reference"],
+["Patria Passive Radar","https://www.patriagroup.com/sites/default/files/styles/front_page_header_mobile_768x870/public/images/Patria-WISPR-main1.jpg?itok=8u8GyKDX","https://www.patriagroup.com/products-and-services/defence-and-weapon-systems/intelligence-and-surveillance/patria-wispr","Patria","WISPR · Passive radar"],
+["CAMM-ER","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0179497_WEB.jpg?itok=E4isZOBQ","https://www.mbda-systems.com/products/force-protection/camm-family/camm-er","MBDA","CAMM-ER"],
+["Dreadnought-class Submarine","https://www.baesystems.com/dam/jcr%3A47d825ff-a8f6-4fd0-b101-869472bbc962","https://www.baesystems.com/en/article/major-contract-funds-new-nuclear-deterrent-submarines","BAE Systems","Dreadnought · Rendering"],
+["JLTV","https://oshkoshdefense.com/wp-content/uploads/2024/05/Oshkosh-Defense-JLTV-GP-Front-1.webp","https://oshkoshdefense.com/vehicles/light-tactical-vehicles/jltv/","Oshkosh Defense","JLTV · General Purpose"],
+["AN/APG-81 AESA Radar","https://media.northropgrumman.com/46fe26e5-f69b-495b-a713-b385000f64d2/AN-APG-81-AESA-Fire-Control-Radar-1K-Milestone-Campaign-img2_Original%20file.jpg?width=3840","https://www.northropgrumman.com/what-we-do/mission-solutions/advanced-sensing/an-apg-81-active-electronically-scanned-array-aesa-fire-control","Northrop Grumman","AN/APG-81 · Radar antenna"],
+["Bushmaster M242","https://media.northropgrumman.com/52dc55a4-2493-41a4-a93c-b433001cc8bb/m242-bushmaster-chain-gun-hero-001_Original%20file.jpg?mw=3840","https://www.northropgrumman.com/what-we-do/advanced-weapons/armament-systems/bushmaster-chain-guns/25x137mm","Northrop Grumman","M242 Bushmaster"],
+["Luna NG Tactical UAS","https://www.rheinmetall.com/Rheinmetall%20Group/Systeme%20und%20Produkte/Unbemannte%20Luftfahrzeuge/1105/image-thumb__1105__image/Rheinmetall-Luna-NG.69d94cc3.jpg?1730201643=","https://www.rheinmetall.com/en/products/uncrewed-systems-and-autonomous-navigation-technology/luna-uncrewed-air-supported-reconnaissance-system","Rheinmetall","LUNA NG"],
+["TAI Aksungur","https://tusas.com/content/images/uploads/originals/1%2C185%2C1576.png","https://tusas.com/en/products/uav/high-payload-capacity-uas/aksungur","Turkish Aerospace","AKSUNGUR"],
+["Sky-Watch RQ-35 Heidrun","https://sky-watch.com/wp-content/uploads/2026/10/heidrun-launch-2.jpg.webp","https://sky-watch.com/products/rq-35-heidrun/","Sky-Watch","RQ-35 Heidrun · Launch"],
+["Malloy T-150","https://cf-images.eu-west-1.prod.boltdns.net/v1/jit/3468649950001/5f183ecf-b9c3-499c-b374-f49c44944060/main/1280x720/30s634ms/match/image.jpg","https://www.malloyaeronautics.com/heavy-lift-uas/t150","Malloy Aeronautics","T-150 · Video still"],
+["Skydweller (Solar HALE)","https://www.skydweller.aero/wp-content/uploads/2024/05/SKYDWELLER_151_resized.jpg","https://www.skydweller.aero/about/","Skydweller Aero","Skydweller · Rollout"],
+["Aeronautics Orbiter 4","https://aeronautics-sys.com/wp-content/uploads/2025/05/O4-clean-1-300x169.jpg","https://aeronautics-sys.com/systems/orbiter-4/","Aeronautics","Orbiter 4"],
+["MQ-9B SeaGuardian","https://www.ga-asi.com/images/BlogFeaturedImages/mq9b-seaguardian-img1.jpg","https://www.ga-asi.com/remotely-piloted-aircraft/mq-9b-seaguardian","General Atomics Aeronautical","MQ-9B SeaGuardian"],
+["Airbus SIRTAP","https://mediarenditions.airbus.com/v7HeOVuzcT54ERjXjpGWLQybrXfyDYA4bRZCd6Fn-c0/resize?el=false&h=520&poiX=50&poiY=50&src=kpkp%3A%2F%2Fairbus%2F38%2F676%2F676045-jntgqmj8sd.jpg&t=fit&w=780","https://www.airbus.com/en/products-services/defence/uas/sirtap","Airbus","SIRTAP · Manufacturer rendering"],
+["THeMIS C-UAS","https://milremrobotics.com/wp-content/uploads/2026/04/Themis_CUAS_Frankenburg_Concept_Green-1024x576.png","https://milremrobotics.com/counter-uas-solutions/","Milrem Robotics","THeMIS · Counter-UAS concept"],
+["Dronetag RIDER","https://help.dronetag.com/cs/img/dronetag-rider/RIDER_dimensions_parts.png","https://help.dronetag.com/cs/dronetag-rider/specification/","Dronetag","RIDER · Product drawing"],
+["MICA NG","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0151053_WEB.jpg?itok=1FFdAh_P","https://www.mbda-systems.com/products/air-dominance/mica-family/mica-ng","MBDA","MICA · Family reference"],
+["AS21 Redback IFV","https://www.hanwha.com/upload/company/component/20241224/1735021047240.webp","https://www.hanwha.com/companies/hanwha-aerospace.do","Hanwha Aerospace","Redback · Infantry fighting vehicle"],
+["Red Cat Black Widow","https://storefront.redcat.red/wp-content/uploads/2026/10/black-widow-flight-hero.jpg","https://storefront.redcat.red/systems/black-widow/","Red Cat","Black Widow in flight"],
+["Saab / UMS Skeldar V-200","https://umsskeldar.aero/wp-content/uploads/v200-over-the-sea-top-view-01.jpg","https://umsskeldar.aero/unmanned-vtol-system-v-200-skeldar/","UMS SKELDAR","V-200 · Top view"]
+];
+for(const [name,src,source,credit,label] of manufacturerMedia){
+ photos[name]={src,source,credit,label,alt:label,manufacturerImage:true};
+}
+photos["VL MICA"]=photos["VL-MICA"];
+photos["AeroVironment Switchblade 300"]=photos["Switchblade 300"];
+const featureOrder = new Map(["F-35 Lightning II","Rafale F4","Leopard 2A7+","CAESAR","Eurofighter Typhoon","MQ-9 Reaper","Iron Dome","Patriot PAC-3","F-22 Raptor","A400M Atlas","K2 Black Panther","M1A2 Abrams SEPv3","B-21 Raider","AH-64E Apache Guardian","VBMR Griffon","Jaguar EBRC","Patroller MALE","Helsing HX-2","TRML-4D","AN/APG-81 AESA Radar","RBE2-AA AESA","Toutatis","Black Hornet 4 (PRS-IV)","Challenger 3","Switchblade 300","Switchblade 600","Schiebel Camcopter S-100","Ground Master 200","Charles de Gaulle","ARCHER 155mm","AS21 Redback IFV","Delair DT-26","DeltaQuad Evo","Tekever AR3 StormShroud","MQ-9B SeaGuardian","Oerlikon Skyshield","UVision Hero-120","Red Cat Black Widow","Airbus SIRTAP","Sea Ceptor (CAMM)","CAMM-ER","Mistral MANPADS","AN/TPY-2","JLTV","Luna NG Tactical UAS","Sky-Watch RQ-35 Heidrun","Saab / UMS Skeldar V-200","Aeronautics Orbiter 4","THeMIS C-UAS","SCANTER 5502 / 5602","DroneSentry-C2 Enterprise","Skydweller (Solar HALE)","RFA ONE","CA-1 Europa"].map((name,index)=>[name,index]));
+function featuredFirst(items){
+ return [...items].sort((a,b)=>(featureOrder.get(a.name)??Infinity)-(featureOrder.get(b.name)??Infinity));
+}
 function PhotoCredit({item}){
  const photo=photos[item.name];
  if(!photo)return null;
@@ -473,9 +532,9 @@ const goToCompanyProfile = (e, manufacturer) => {
     const fetchProducts = async () => {
       try {
         const response = await axios.get(`${API}/products`);
-        setProducts(catalogue(response.data));
+        setProducts(featuredFirst(catalogue(response.data)));
       } catch (error) {
-        setUnavailable(true);setProducts(catalogue([]));
+        setUnavailable(true);setProducts(featuredFirst(catalogue([])));
       } finally {
         setLoading(false);
       }
@@ -498,7 +557,7 @@ const goToCompanyProfile = (e, manufacturer) => {
 
   useEffect(() => {
     let filtered = sourced?products.filter(p=>p.summary):products;
-    if(illustrated)filtered=filtered.filter(p=>photos[p.name]);
+    if(illustrated)filtered=filtered.filter(p=>illustrated==="official"?photos[p.name]?.manufacturerImage:photos[p.name]);
 
     if(usage)filtered=filtered.filter(p=>usageOf(p)===usage);
     if (selectedCategory !== "all") {
@@ -755,8 +814,9 @@ const goToCompanyProfile = (e, manufacturer) => {
       </div>
 
       <div className="flex items-center gap-3 flex-wrap text-xs">
-        <button aria-pressed={illustrated} className={illustrated?"bg-slate-900 text-white px-4 py-2 rounded-full":"border border-slate-300 rounded-full px-4 py-2"} onClick={()=>setIllustrated(!illustrated)}>{illustrated?"✓ ":""}With images · {products.filter(p=>photos[p.name]).length}</button>
-        <button aria-pressed={sourced} className={sourced?"bg-teal-800 text-white px-4 py-2 rounded-full":"border border-teal-200 text-teal-800 bg-teal-50 rounded-full px-4 py-2"} onClick={()=>setSourced(!sourced)}>{sourced?"✓ ":""}Manufacturer sources · {briefs.length}</button>
+        <button aria-pressed={illustrated==="official"} className={illustrated==="official"?"bg-slate-900 text-white px-4 py-2 rounded-full":"border border-slate-300 rounded-full px-4 py-2"} onClick={()=>setIllustrated(illustrated==="official"?false:"official")}>Manufacturer images · {products.filter(p=>photos[p.name]?.manufacturerImage).length}</button>
+        <button aria-pressed={illustrated===true} className={illustrated===true?"bg-slate-900 text-white px-4 py-2 rounded-full":"border border-slate-300 rounded-full px-4 py-2"} onClick={()=>setIllustrated(illustrated!==true)}>{illustrated===true?"✓ ":""}With images · {products.filter(p=>photos[p.name]).length}</button>
+        <button aria-pressed={sourced} className={sourced?"bg-teal-800 text-white px-4 py-2 rounded-full":"border border-teal-200 text-teal-800 bg-teal-50 rounded-full px-4 py-2"} onClick={()=>setSourced(!sourced)}>{sourced?"✓ ":""}Sourced briefs · {briefs.length}</button>
         <select aria-label="Filter by product use" className="border rounded-lg bg-white py-2 px-3 max-w-full" value={usage} onChange={e=>setUsage(e.target.value)}><option value="">All uses</option>{[...new Set(products.map(usageOf))].sort().map(v=><option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}</select>
         <button className="text-slate-600 underline" onClick={()=>{setIllustrated(false);setUsage("");setSearchTerm("");setSelectedCategory("all");setSelectedSubType("all");setSelectedManufacturer("all");setSourced(false);navigate("/products",{replace:true})}}>Reset filters</button>
         {unavailable&&<span role="alert">Archive unavailable. Showing sourced profiles only.</span>}
