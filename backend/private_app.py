@@ -26,7 +26,7 @@ PUBLIC_PAGES = {
     "/private-players", "/expenditures", "/products", "/follow", "/lexicon",
     "/quiz", "/world-monitor", "/favicon.png", "/favicon.ico", "/manifest.json", "/robots.txt",
 }
-PUBLIC_READS = {
+PUBLIC_READS = {"/api/spending-series/"+code for code in "ID IN JP KR SG AU DE FR PL IT GB ES SA AE QA".split()} | {
     "/api/desk", "/api/quality", "/api/announcements", "/api/ma-activities",
     "/api/ma-activities/meta", "/api/ma-activities/historical", "/api/jv-programs",
     "/api/defense-players", "/api/stock-prices", "/api/expenditures",
