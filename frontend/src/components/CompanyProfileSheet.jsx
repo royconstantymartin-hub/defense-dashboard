@@ -1,3 +1,4 @@
+import { catalogue, matches } from "@/lib/systemBriefs";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -343,9 +344,7 @@ export default function CompanyProfileSheet({ name, onClose }) {
 
         // Count products for this manufacturer
         const allProducts = productsRes.data || [];
-        const count = allProducts.filter(
-          (p) => p.manufacturer?.toLowerCase() === name.toLowerCase()
-        ).length;
+        const count = catalogue(allProducts).filter(p=>matches(p,name)).length;
         setProductCount(count);
 
         // Fetch live stock price if company is public
