@@ -179,7 +179,7 @@ const mediaRows = [
  ["Eurodrone MALE","c/ca/Eurodrone_at_Paris_Air_Show_2025.jpg","Tangopaso","by-sa/3.0","Eurodrone · Exhibition model"],
  ["AC-130J Ghostrider","8/86/Ghostly_Rider_(9254392).jpg","U.S. Air Force AFCENT by Staff Sgt. John Ennis","PD",null],
  ["M109A7 Paladin","c/c6/M109A7_Paladin.jpg","Capt. Marcelo Marta","PD",null],
- ["Meteor BVR Missile","e/e6/Meteor_Missile_in_EuroFighter.JPG","Original uploaded by Ashlyak.","by-sa/3.0","Meteor · On display"],
+ ["Meteor BVR Missile","e/e6/Meteor_Missile_in_EuroFighter.JPG","Ashlyak at ml.wikipedia","by-sa/3.0","Meteor · On display"],
  ["EA-18G Growler","0/05/EA-18G_Growler_(12304875625).jpg","US Air Force from USA","PD",null],
  ["SR-71 Blackbird","8/87/SR-71_Blackbird.jpg","tofer618 from Washington, DC","by/2.0",null],
  ["C-130J Super Hercules","8/8b/C-130J_Super_Hercules_(12838689063).jpg","US Air Force from USA","PD",null],
@@ -199,7 +199,7 @@ const mediaRows = [
  ["AIM-120D AMRAAM","2/25/AIM-120_AMRAAM.jpg","Staff Sergeant Vince Parker (USAF)","PD","AMRAAM · Variant unspecified"],
  ["Javelin FGM-148","c/cf/FGM-148_Javelin_(5160721562).jpg","U.S. Army Alaska (USARAK) from Anchorage, Alaska, U.S.","by/2.0",null],
  ["Spike NLOS","c/cc/2023-05-12_Spike_NLOS.jpg","rhk111","by-sa/4.0",null],
- ["Type 45 Daring-class","9/9b/HMSDaring.jpg","Jeremy Burrows.","by-sa/2.0","HMS Daring · Type 45"],
+ ["Type 45 Daring-class","9/9b/HMSDaring.jpg","Jeremy Burrows.","by-sa/2.0/uk","HMS Daring · Type 45"],
  ["Puma IFV","a/aa/Puma.IFV.JPG","Motorpferd","by-sa/4.0",null],
  ["Boxer MRAV","a/ad/Boxer_MRAV_.50.jpg","Ministerie van Defensie","by-sa/4.0",null],
  ["SBIRS GEO","3/37/SBIRS-GEO.jpg","US Air Force","PD","SBIRS GEO · Illustration"],
@@ -216,7 +216,7 @@ const mediaRows = [
  ["8x8 Eitan APC","9/98/Eytan_--_Our-IDF-2018-IZE-200_(43053775600)_(cropped).jpg","Zachi Evenor from Israel","by/2.0",null],
  ["CAESAR NG (Next Gen)","2/26/CAESAR_NG_(Mk._II)_green_color_visualization.jpg","Bellkass02","PD","CAESAR Mk II · Rendering"],
  ["NGAD (Next Gen Air Dominance)","7/71/F-47_Rendering.jpg","United States Air Force","PD","F-47 · Concept rendering"],
- ["SCAF / NGF","5/51/SCAF_NGF-523616-P-BEF36-987.jpg","Rama","by-sa/3.0","NGF · Concept model"],
+ ["SCAF / NGF","5/51/SCAF_NGF-523616-P-BEF36-987.jpg","Rama","by-sa/3.0/fr","NGF · Concept model"],
  ["Storm Shadow / SCALP EG","6/6d/Storm_Shadow-SCALP-EG_long-range_general-purpose_cruise_missile,_RAF_Museum,_London,_Ank_Kumar_,_Infosys_02.jpg","Ank Kumar","by-sa/4.0",null],
  ["LRASM","3/34/Long_Range_Anti-Ship_Missile_(LRASM)_launches_from_an_Air_Force_B-1B_Lancer.jpg","DARPA photo","PD","LRASM · Flight test"],
  ["B-52H Stratofortress","7/7c/Boeing_B-52H_Stratofortress.jpg","United States Air Force","PD",null],
@@ -245,7 +245,7 @@ const mediaRows = [
  ["AeroVironment Switchblade 600","1/1c/Low_Altitude_Stalking_and_Strike_Ordnance_(LASSO)_(Switchblade_600).jpg","Kevin Sterling Payne","PD",null],
  ["Stugna-P (Skif) ATGM","0/0e/Stugna-P_ATGM_01.jpg","VoidWanderer","by-sa/4.0",null],
  ["F-35 Lightning II","e/ed/F-35a-lightning-ii_(1).jpg","Mil Pic","PD","F-35A"],
- ["Eurofighter Typhoon","0/08/Eurofighter_Typhoon.jpg","Benjamin Ries","by-sa/2.0",null],
+ ["Eurofighter Typhoon","0/08/Eurofighter_Typhoon.jpg","Benjamin Ries","by-sa/2.0/de",null],
  ["Patriot PAC-3","6/6f/PATRIOT_PAC-3.png","Col. Mike Cavalier, JAMS Project Manager, PEO Missiles and Space","PD","PAC-3 · Illustration"],
  ["MQ-9 Reaper","5/5d/Mq-9-reaper.jpg","Dutch Ministry of Defence","PD",null],
  ["F-15EX Eagle II","c/c9/The_first_F-15EX_of_USAF.jpg","Ilka Cole","PD",null],
@@ -262,7 +262,7 @@ const mediaRows = [
  ["GPS III Satellite","6/69/GPS_III.jpg","Lockheed Martin for the United States Space Force","PD",null],
  ["P-8A Poseidon","1/13/P-8A_Poseidon_(19317083904).jpg","Ronnie Macdonald from Chelmsford and Largs, United Kingdom","by/2.0",null],
  ["MQ-1C Gray Eagle","8/8c/General_Atomics_MQ-1C_Gray_Eagle_(USAF_sn_17-2216)_(4-12-2024).jpg","ZLEA","by-sa/4.0",null],
- ["Marder IFV","0/0b/UA_Marder_1A3_IFV_in_training.jpg","199th Training Centre","by/4.0","Marder 1A3"],
+ ["Marder IFV","0/0b/UA_Marder_1A3_IFV_in_training.jpg","199th Training Centre · Mil.gov.ua","by/4.0","Marder 1A3"],
  ["Gowind-class Corvette","d/d7/ENS_El_Fateh_Aug_2022_(cropped).jpg","Petty Officer 3rd Class Ezekiel Duran","PD","El Fateh · Gowind class"],
  ["Stinger FIM-92","e/e6/FIM-92_Stinger_round.png","Department of Defense","PD","Stinger · Annotated view"],
  ["Su-35S Flanker-E","e/e4/Sukhoi_Su-35S_Flanker-E_01_black_(8581957507).jpg","Alan Wilson","by-sa/2.0",null],
@@ -280,12 +280,12 @@ const mediaRows = [
  ["PVP (Petit Véhicule Protégé)","e/eb/PVP_(petit_vehicule_protégé).jpg","Bout en tringlot","by-sa/4.0",null],
  ["MQ-9B SkyGuardian / Protector RG Mk.1","c/c2/MQ9B_Sky_Guardian_-_RIAT_2018_(44998128765).jpg","Airwolfhound from Hertfordshire, UK","by-sa/2.0","MQ-9B SkyGuardian"],
  ["T-72B3 / T-72B3M MBT","2/25/T-72B3M_MBT_Army-2022_2022-08-20_2607.jpg","Mike1979 Russia","by-sa/4.0","T-72B3M"],
- ["T-80BVM / T-80U MBT","f/ff/T-80BVM.jpg","Ministry of Defence of the Russian Federation","by/4.0","T-80BVM"],
- ["EC725 Caracal","4/43/EC_725_Caracal.JPG","Matthieu Sontag","by-sa/3.0",null],
- ["Shahed-129","4/4e/Shahed_129.jpg","Fars News Agency","by/4.0",null],
+ ["T-80BVM / T-80U MBT","f/ff/T-80BVM.jpg","Mil.ru","by/4.0","T-80BVM"],
+ ["EC725 Caracal","4/43/EC_725_Caracal.JPG","Matthieu Sontag (Mirgolth)","by-sa/3.0",null],
+ ["Shahed-129","4/4e/Shahed_129.jpg","Fars Media Corporation","by/4.0",null],
  ["PL-15 / PL-15E","b/ba/PL15E_air-to-air_missile.jpg","Z3144228","PD","PL-15E · Exhibition model"],
  ["Type 12 SSM (Extended)","e/e2/JGSDF_TYPE_12_SSM.jpg","あおのひーたん","by-sa/4.0","Type 12 · Family reference"],
- ["BTR-82AM","7/7a/БТР-82АМ.jpg","Министерство обороны РФ","by/4.0",null],
+ ["BTR-82AM","7/7a/БТР-82АМ.jpg","Mil.ru","by/4.0",null],
  ["Dingo II MRAP","6/6a/Dingo2SerbianArmedForces.jpg","Rajnmetal92","by-sa/4.0","Dingo 2 · Ambulance variant"],
  ["TB001 Twin-Tailed Scorpion","6/6c/PLA_TB-001_JD-1052_2024-07-08.jpg","Japan Ministry of Defense / Japan Air Self Defense Force","by/4.0",null],
  ["BZK-005 Chang Eagle","2/26/BZK-005,_20220804.jpg","航空自衛隊","by/4.0",null],
@@ -332,19 +332,19 @@ const mediaRows = [
  ["Baykar Akinci","6/6e/Baykar_Akinci.jpg","emirhandr","by-sa/4.0",null],
  ["Elbit Hermes 900","3/34/Elbit_Hermes_900.jpg","Tio Skill","by-sa/4.0",null],
  ["MQ-25 Stingray","1/10/Boeing_MQ-25_Stingray.JPG","U.S. Navy photo courtesy of The Boeing Co.","PD","MQ-25 · Demonstrator"],
- ["Mohajer-6","8/8e/Mohajer-6.jpg","Erfan Kouchari","by/4.0","Mohajer-6 · Largest aircraft shown"],
+ ["Mohajer-6","8/8e/Mohajer-6.jpg","Erfan Kouchari · Tasnim News Agency","by/4.0","Mohajer-6 · Largest aircraft shown"],
  ["Bushmaster PMV (Protected Mobility Vehicle)","a/a2/Bushmaster_PMV_on_display_at_the_AWM_October_2018.jpg","Nick-D","by-sa/4.0",null],
  ["VCC-80 Dardo IFV","e/e7/Dardo_1.jpg","Italian Army","by/2.5",null],
  ["SYPAQ Corvo PPDS","1/1d/Sypaq_Corvo_PCG_1.jpg","Bernard Ferrer, PTV News","PD",null],
  ["ZALA Lancet-3","1/1c/ZALA_Lancet_at_IDEX_2025.jpg","Mztourist","by/4.0","Lancet · Variant unspecified"],
- ["Orlan-10","f/f2/Orlan-10.jpg","Ministry of Defence of the Russian Federation","by/4.0",null],
+ ["Orlan-10","f/f2/Orlan-10.jpg","Mil.ru","by/4.0",null],
  ["Threod Systems EOS C","1/1d/Droon_EOS_C_VTOL_(03).jpg","Jaan Künnap","by-sa/4.0",null],
  ["R-360 Neptune Anti-Ship Missile","4/43/Neptune_R-360_missile,_Kyiv_2021,_05.jpg","VoidWanderer","by-sa/4.0",null],
  ["HAVOC 8x8 RCV","8/87/HAVOC_RCV.jpg","Taavi Soot","by-sa/4.0",null],
  ["LAH (Light Armed Helicopter)","7/70/LAH_prototype.jpg","Flyblackarrow","by-sa/4.0","LAH · Prototype"],
  ["Oyashio-class SSK","1/10/Oyashio-class_submarine_Yaeshio_(SS_598).jpg","Ronald Gutridge, U.S. Navy","PD",null],
  ["Type 90 MBT","4/45/MBT_type_90.jpg","Matiasleon2110","by-sa/4.0",null],
- ["J-16 Strike Flanker","8/8a/J-16_2021.jpg","Ministry of Defence of the Russian Federation","by/4.0",null],
+ ["J-16 Strike Flanker","8/8a/J-16_2021.jpg","Mil.ru","by/4.0",null],
  ["SA 342 Gazelle","c/c1/SA342_Gazelle_-_RIAT_2013_(12617770483).jpg","Tim Felce (Airwolfhound)","by-sa/2.0",null],
  ["Northrop Grumman MQ-8C Fire Scout","e/e4/Northrop_Grumman_MQ-8C_Fire_Scout_on_display_at_the_2015_Australian_International_Airshow.jpg","Bidgee","by-sa/3.0",null],
  ["S-350E Vityaz","0/06/S-350E_Vityaz_-_MAKS2013firstpix01.jpg","Vitaly V. Kuzmin","by-sa/4.0",null],
@@ -355,23 +355,23 @@ const mediaRows = [
  ["WB Group FlyEye","c/cb/UAV_FlyEye_09.jpg","VoidWanderer","by-sa/4.0",null],
  ["Insitu ScanEagle","6/6c/Insitu_ScanEagle_X200_‘N202SE’.jpg","HawkeyeUK","by-sa/2.0",null],
  ["Bohdana 2S22 Self-Propelled Howitzer","4/4c/2S22_Bohdana_SPH,_Kyiv_2018,_01.jpg","VoidWanderer","by-sa/4.0",null],
- ["Skyranger 30","c/c7/Boxer_Skyranger_30_at_ILA-2026.jpg","Boevaya mashina","by-sa/3.0","Skyranger 30 · Turret on Boxer"],
+ ["Skyranger 30","c/c7/Boxer_Skyranger_30_at_ILA-2026.jpg","Boevaya mashina","by-sa/3.0/de","Skyranger 30 · Turret on Boxer"],
  ["LRASM AGM-158C","3/34/Long_Range_Anti-Ship_Missile_(LRASM)_launches_from_an_Air_Force_B-1B_Lancer.jpg","DARPA photo","PD","LRASM · Flight test"],
  ["NSM (Naval Strike Missile)","2/23/Naval_Strike_Missile_(NSM).jpg","Peterdx","PD",null],
  ["Gowind Corvette","d/d7/ENS_El_Fateh_Aug_2022_(cropped).jpg","Petty Officer 3rd Class Ezekiel Duran","PD","El Fateh · Gowind class"],
- ["Meteor BVRAAM","e/e6/Meteor_Missile_in_EuroFighter.JPG","Original uploaded by Ashlyak.","by-sa/3.0","Meteor · On display"]
+ ["Meteor BVRAAM","e/e6/Meteor_Missile_in_EuroFighter.JPG","Ashlyak at ml.wikipedia","by-sa/3.0","Meteor · On display"]
 ];
 for(const [name,path,author,terms,scope] of mediaRows){
  const file=encodeURIComponent(path.slice(5));
  const loc=path.slice(0,5)+file;
  const root="https://upload.wikimedia.org/wikipedia/commons/";
- const [type,version]=terms.split("/");
+ const [type,version,region]=terms.split("/");
  const free=type==="PD"||type==="CC0";
  const label=scope||name;
  photos[name]={src:root+"thumb/"+loc+"/960px-"+file,original:root+loc,
   source:commons+file,alt:label,label,credit:author+(free?" · "+(type==="PD"?"Public domain":"CC0"):""),
   license:free?null:"https://creativecommons.org/licenses/"+terms+"/",
-  terms:free?null:"CC "+type.toUpperCase()+" "+version};
+  terms:free?null:"CC "+type.toUpperCase()+" "+version+(region?" "+region.toUpperCase():"")};
 }
 function PhotoCredit({item}){
  const photo=photos[item.name];
