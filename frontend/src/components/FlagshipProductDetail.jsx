@@ -470,7 +470,7 @@ function RivalsTab({ competitors, onSelectProduct }) {
 
 // ── Main component ─────────────────────────────────────────────────────────────
 
-export default function FlagshipProductDetail({ product, detail, open, onClose, imgSrc, onNavigateToProduct }) {
+export default function FlagshipProductDetail({ product, detail, open, onClose, visual, credit, imgSrc, onNavigateToProduct }) {
   const [activeTab, setActiveTab] = useState("overview");
 
   if (!product || !detail) return null;
@@ -488,7 +488,7 @@ export default function FlagshipProductDetail({ product, detail, open, onClose, 
         >
           {/* ── Hero image ───────────────────────────────────────────── */}
           <div className="h-44 bg-slate-100 shrink-0 relative">
-            {imgSrc ? (
+            {visual || (imgSrc ? (
               <img
                 src={imgSrc}
                 alt={product.name}
@@ -502,18 +502,18 @@ export default function FlagshipProductDetail({ product, detail, open, onClose, 
                 name={product.name}
                 className="absolute inset-0"
               />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+            ))}
 
             {/* Status badge — bottom left to avoid overlap with SheetContent's close button */}
-            <span className={`absolute bottom-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${statusInfo.cls}`}>
+            <span className={`absolute top-2 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${statusInfo.cls}`}>
               {statusInfo.label}
             </span>
-            <span className="absolute bottom-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-800 text-white">
+            <span className="absolute top-2 right-12 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-800 text-white">
               ★ Full Profile
             </span>
           </div>
 
+          <div className="px-5">{credit}</div>
           {/* ── Identity strip ────────────────────────────────────────── */}
           <div className="px-5 pt-4 pb-3 border-b border-slate-100 shrink-0">
             <h2 className="font-heading text-xl font-bold text-slate-900 leading-tight pr-6">
