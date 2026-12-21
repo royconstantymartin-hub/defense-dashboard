@@ -373,6 +373,7 @@ for(const [name,path,author,terms,scope] of mediaRows){
   license:free?null:"https://creativecommons.org/licenses/"+terms+"/",
   terms:free?null:"CC "+type.toUpperCase()+" "+version+(region?" "+region.toUpperCase():"")};
 }
+const manufacturerReferences={"Type 26 Frigate":"https://www.baesystems.com/en-aus/insight/hunter","ARCHER 155mm":"https://www.baesystems.com/en-us/product/archer","Dreadnought-class Submarine":"https://www.baesystems.com/en/article/major-contract-funds-new-nuclear-deterrent-submarines","Aeronautics Orbiter 4":"https://aeronautics-sys.com/systems/orbiter-4/","Airbus SIRTAP":"https://www.airbus.com/en/products-services/defence/uas/sirtap"};
 const manufacturerMedia = [
 ["CA-1 Europa","https://helsing.ai/assets/image/a10a25aa1a96c79844e0cd352e64ebebfae03c70-1170x2532.png%3Fw%3D1024%26h%3D2216%26fit%3Dcrop%26auto%3Dformat?q=95&w=1920","https://helsing.ai/fr/europa","Helsing","CA-1 Europa · Concept"],
 ["Helsing HX-2","https://helsing.ai/assets/image/07705a34ae13558b42b3767f3f0532d079a46190-780x1688.png%3Fw%3D1024%26h%3D2216%26fit%3Dcrop%26auto%3Dformat?q=95&w=1920","https://helsing.ai/fr/hx-2","Helsing","HX-2 · Manufacturer visual"],
@@ -393,8 +394,6 @@ const manufacturerMedia = [
 ["UVision Hero-120","https://uvisionuav.com/wp-content/uploads/2025/08/Hero120_newlogo-Large-1-e1756720532425.png","https://uvisionuav.com/loitering-munitions/hero-120/","UVision","HERO 120"],
 ["Tekever AR3 StormShroud","https://www.tekever.com/wp-content/uploads/2026/02/TEKEVER-AR3-Powers-New-RAF-Electronic-Warfare-Capability.jpeg","https://www.tekever.com/news/tekever-ar3-powers-new-raf-electronic-warfare-capability/","TEKEVER","AR3 · StormShroud"],
 ["Black Hornet 4 (PRS-IV)","https://defense.flir.com/globalassets/defense/images/product-lync-images/black_hornet_4_close_up-1.jpg","https://defense.flir.com/defense-products/black-hornet-4-prs/","Teledyne FLIR","Black Hornet 4 · Close-up"],
-["Type 26 Frigate","https://www.baesystems.com/dam/jcr%3Af92b3bd7-dca6-414a-85ad-eab6914a3b12","https://www.baesystems.com/en-aus/insight/hunter","BAE Systems","Type 26 · Manufacturer visual"],
-["ARCHER 155mm","https://www.baesystems.com/dam/jcr%3Aa965bd1f-d8f4-4d2c-b860-136bb5e13eea","https://www.baesystems.com/en-us/product/archer","BAE Systems","ARCHER · Mobile artillery"],
 ["Mistral MANPADS","https://www.mbda-systems.com/sites/mbda/files/styles/product_system__system_specifications_image__2xl/public/interactive_images/2025-11/mbda_0155692_header.jpg?itok=UiRT2lYG","https://www.mbda-systems.com/products/force-protection/mistral-family/mistral-manpads","MBDA","Mistral · Portable system"],
 ["Sea Venom","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0167513_WEB.jpg?itok=y8Q5x8pW","https://www.mbda-systems.com/products/tactical-strike/sea-venom-anl","MBDA","Sea Venom / ANL"],
 ["Exocet MM40 Block 3C","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-08/MBDA_0206825_WEB.jpg?itok=bcWKSPJv","https://www.mbda-systems.com/products/deep-strike/exocet-family/exocet-mm40-block-3c","MBDA","Exocet MM40 Block 3C"],
@@ -404,7 +403,6 @@ const manufacturerMedia = [
 ["Delair DT-26","https://delair.aero/wp-content/uploads/2016/09/02-dt26M-front-300x200.jpg","https://delair.aero/delair-commercial-drones-2/uav-dt26m/","Delair","DT26M · Family reference"],
 ["Patria Passive Radar","https://www.patriagroup.com/sites/default/files/styles/front_page_header_mobile_768x870/public/images/Patria-WISPR-main1.jpg?itok=8u8GyKDX","https://www.patriagroup.com/products-and-services/defence-and-weapon-systems/intelligence-and-surveillance/patria-wispr","Patria","WISPR · Passive radar"],
 ["CAMM-ER","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0179497_WEB.jpg?itok=E4isZOBQ","https://www.mbda-systems.com/products/force-protection/camm-family/camm-er","MBDA","CAMM-ER"],
-["Dreadnought-class Submarine","https://www.baesystems.com/dam/jcr%3A47d825ff-a8f6-4fd0-b101-869472bbc962","https://www.baesystems.com/en/article/major-contract-funds-new-nuclear-deterrent-submarines","BAE Systems","Dreadnought · Rendering"],
 ["JLTV","https://oshkoshdefense.com/wp-content/uploads/2024/05/Oshkosh-Defense-JLTV-GP-Front-1.webp","https://oshkoshdefense.com/vehicles/light-tactical-vehicles/jltv/","Oshkosh Defense","JLTV · General Purpose"],
 ["AN/APG-81 AESA Radar","https://media.northropgrumman.com/46fe26e5-f69b-495b-a713-b385000f64d2/AN-APG-81-AESA-Fire-Control-Radar-1K-Milestone-Campaign-img2_Original%20file.jpg?width=3840","https://www.northropgrumman.com/what-we-do/mission-solutions/advanced-sensing/an-apg-81-active-electronically-scanned-array-aesa-fire-control","Northrop Grumman","AN/APG-81 · Radar antenna"],
 ["Bushmaster M242","https://media.northropgrumman.com/52dc55a4-2493-41a4-a93c-b433001cc8bb/m242-bushmaster-chain-gun-hero-001_Original%20file.jpg?mw=3840","https://www.northropgrumman.com/what-we-do/advanced-weapons/armament-systems/bushmaster-chain-guns/25x137mm","Northrop Grumman","M242 Bushmaster"],
@@ -413,9 +411,7 @@ const manufacturerMedia = [
 ["Sky-Watch RQ-35 Heidrun","https://sky-watch.com/wp-content/uploads/2026/10/heidrun-launch-2.jpg.webp","https://sky-watch.com/products/rq-35-heidrun/","Sky-Watch","RQ-35 Heidrun · Launch"],
 ["Malloy T-150","https://cf-images.eu-west-1.prod.boltdns.net/v1/jit/3468649950001/5f183ecf-b9c3-499c-b374-f49c44944060/main/1280x720/30s634ms/match/image.jpg","https://www.malloyaeronautics.com/heavy-lift-uas/t150","Malloy Aeronautics","T-150 · Video still"],
 ["Skydweller (Solar HALE)","https://www.skydweller.aero/wp-content/uploads/2024/05/SKYDWELLER_151_resized.jpg","https://www.skydweller.aero/about/","Skydweller Aero","Skydweller · Rollout"],
-["Aeronautics Orbiter 4","https://aeronautics-sys.com/wp-content/uploads/2025/05/O4-clean-1-300x169.jpg","https://aeronautics-sys.com/systems/orbiter-4/","Aeronautics","Orbiter 4"],
 ["MQ-9B SeaGuardian","https://www.ga-asi.com/images/BlogFeaturedImages/mq9b-seaguardian-img1.jpg","https://www.ga-asi.com/remotely-piloted-aircraft/mq-9b-seaguardian","General Atomics Aeronautical","MQ-9B SeaGuardian"],
-["Airbus SIRTAP","https://mediarenditions.airbus.com/v7HeOVuzcT54ERjXjpGWLQybrXfyDYA4bRZCd6Fn-c0/resize?el=false&h=520&poiX=50&poiY=50&src=kpkp%3A%2F%2Fairbus%2F38%2F676%2F676045-jntgqmj8sd.jpg&t=fit&w=780","https://www.airbus.com/en/products-services/defence/uas/sirtap","Airbus","SIRTAP · Manufacturer rendering"],
 ["THeMIS C-UAS","https://milremrobotics.com/wp-content/uploads/2026/04/Themis_CUAS_Frankenburg_Concept_Green-1024x576.png","https://milremrobotics.com/counter-uas-solutions/","Milrem Robotics","THeMIS · Counter-UAS concept"],
 ["Dronetag RIDER","https://help.dronetag.com/cs/img/dronetag-rider/RIDER_dimensions_parts.png","https://help.dronetag.com/cs/dronetag-rider/specification/","Dronetag","RIDER · Product drawing"],
 ["MICA NG","https://www.mbda-systems.com/sites/mbda/files/styles/c_media_slider_2__md/public/2024-07/MBDA_0151053_WEB.jpg?itok=1FFdAh_P","https://www.mbda-systems.com/products/air-dominance/mica-family/mica-ng","MBDA","MICA · Family reference"],
@@ -1232,13 +1228,13 @@ const goToCompanyProfile = (e, manufacturer) => {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Sources & references</p>
                 <a
-                  href={photos[selectedProduct.name]?.reference || selectedProduct.source_url || wikipediaSourceUrl(selectedProduct.name)}
+                  href={photos[selectedProduct.name]?.reference || manufacturerReferences[selectedProduct.name] || selectedProduct.source_url || wikipediaSourceUrl(selectedProduct.name)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-sm text-blue-800 hover:text-blue-900 hover:underline"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  {(photos[selectedProduct.name]?.reference || selectedProduct.source_url) ? "Primary source" : "Search Wikipedia"}
+                  {(photos[selectedProduct.name]?.reference || manufacturerReferences[selectedProduct.name] || selectedProduct.source_url) ? "Primary source" : "Search Wikipedia"}
                 </a>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
                   Manufacturer links document the product’s purpose. Archive specifications and status may be outdated. Images are illustrative.
