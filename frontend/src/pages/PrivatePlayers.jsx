@@ -1,3 +1,4 @@
+import {bands,matchesBand,money,attach} from "@/lib/valuations";
 import {catalogue,portfolioIndex,productURL,companyURL} from "@/lib/systemBriefs";
 import {Link} from "react-router-dom";
 import {useEffect,useMemo,useRef,useState} from "react";
@@ -543,7 +544,7 @@ function Brief({p,close,full,related,go}){
  <div className="bg-white">
  <div className="sticky top-0 bg-white border-b px-5 py-4 flex justify-between items-center gap-2"><Brand p={p}/><button aria-label="Close brief" onClick={close} className="p-2 rounded-full bg-slate-100"><X size={18}/></button></div>
  <div className="p-5 sm:p-7 space-y-6">
- <section><h3>{p.r?"Company brief":"Directory overview · unreviewed"}</h3>
+ {p.usd>0&&<a href={p.source} target="_blank" rel="noreferrer" className="block p-3 rounded-lg bg-teal-50 text-teal-800 text-sm"><b>{money(p.usd)}</b> · {p.stamp} ↗</a>}<section><h3>{p.r?"Company brief":"Directory overview · unreviewed"}</h3>
  <p className="text-base leading-7 text-slate-800">{p.brief}</p>
  {p.r?<a className="mt-3 inline-flex items-center gap-1 text-xs text-teal-800" target="_blank" rel="noopener noreferrer" href={p.r.url}>{host(p.r.url)} <ArrowUpRight size={14}/> · Checked 20 Dec 2026</a>:<p className="text-xs mt-3 text-slate-500">Historical profile. Check product and programme details with the company.</p>}</section>
  <section>
@@ -564,11 +565,13 @@ function Brief({p,close,full,related,go}){
 export default function DefensePlayers(){
  const [params,setParams]=useSearchParams();
  const [data,setData]=useState(null), [failed,setFailed]=useState(false),[full,setFull]=useState(null);
- const [q,setQ]=useState(params.get("q")||""), [country,setCountry]=useState(""), [sector,setSector]=useState(""), [type,setType]=useState(""), [only,setOnly]=useState(false), [sort,setSort]=useState("featured"),[limit,setLimit]=useState(24);
+ const [q,setQ]=useState(params.get("q")||""), [country,setCountry]=useState(""), [sector,setSector]=useState(""), [type,setType]=useState(""), [only,setOnly]=useState(false), [sort,setSort]=useState("cap"),[limit,setLimit]=useState(24);
  useEffect(()=>{axios.get(API+"/defense-players",{timeout:30000}).then(r=>setData(r.data)).catch(()=>setFailed(true))},[]);
  const [raw,setRaw]=useState(null);
  useEffect(()=>{axios.get(API+"/products",{timeout:30000}).then(r=>setRaw(r.data)).catch(()=>setRaw(false))},[]);
- const all=useMemo(()=>directory(data||[],catalogue(raw||[])),[data,raw]);
+ const [desk,setDesk]=useState(null),[band,setBand]=useState("");
+ useEffect(()=>{axios.get(API+"/desk",{timeout:30000}).then(r=>setDesk(r.data)).catch(()=>setDesk(false))},[]);
+ const all=useMemo(()=>directory(data||[],catalogue(raw||[])).map(p=>attach(p,desk,norm)),[data,raw,desk]);
  const countries=[...new Set(all.map(p=>p.country))].sort();
  const active=all.find(p=>norm(p.name)===norm(params.get("company")));
  function go(p){
@@ -578,11 +581,12 @@ export default function DefensePlayers(){
  }
  const related=active?all.filter(c=>c!==active&&c.tags.some(t=>active.tags.includes(t))).slice(0,3):[];
  const tokens=norm(q).split(" ");
- const list=all.filter(p=>(!country||country===p.country)&&(!sector||p.categories.includes(sector))&&(!type||p.type===type)&&(!only||p.r)&&tokens.every(t=>p.terms.includes(t)));
- if(sort==="az")list.sort((a,b)=>a.name.localeCompare(b.name));
+ const list=all.filter(p=>matchesBand(p.usd,band)&&(!country||country===p.country)&&(!sector||p.categories.includes(sector))&&(!type||p.type===type)&&(!only||p.r)&&tokens.every(t=>p.terms.includes(t)));
+ if(sort==="cap")list.sort((a,b)=>(b.usd||0)-(a.usd||0));
+ else if(sort==="az")list.sort((a,b)=>a.name.localeCompare(b.name));
  else if(norm(q))list.sort((a,b)=>Number(norm(b.name).startsWith(norm(q)))-Number(norm(a.name).startsWith(norm(q))));
- useEffect(()=>{setLimit(24)},[q,country,sector,type,only,sort]);
- function reset(){setQ("");setType("");setSector("");setCountry("");setOnly(false);setSort("featured")}
+ useEffect(()=>{setLimit(24)},[q,country,sector,type,only,sort,band]);
+ function reset(){setQ("");setType("");setSector("");setCountry("");setOnly(false);setSort("cap");setBand("")}
  return <div className="co-dir max-w-7xl mx-auto pb-12">
  <style>{`
  .co-dir{color:#15283c;font-size:14px}
@@ -608,15 +612,17 @@ export default function DefensePlayers(){
  </div>
  <div className="flex items-center justify-between flex-wrap py-4 gap-3 text-xs">
  <div className="flex items-center gap-3 flex-wrap"><button aria-pressed={only} onClick={()=>setOnly(!only)} className={"rounded-full px-3 py-2 font-semibold "+(only?"bg-teal-800 text-white":"bg-teal-50 text-teal-800 border border-teal-200")}>{only?"✓ ":""}Sourced briefs only</button>
- <span aria-live="polite">{data||failed?list.length+" results":"Loading…"}</span>{(country||type||q||sector||only)&&<button onClick={reset} className="underline">Reset</button>}</div>
- <select value={sort} aria-label="Sort companies" onChange={e=>setSort(e.target.value)}><option value="featured">Featured first</option><option value="az">Name A–Z</option></select></div>
+ <span aria-live="polite">{data||failed?list.length+" results":"Loading…"}</span>{(country||type||q||sector||only||band)&&<button onClick={reset} className="underline">Reset</button>}</div>
+ <select aria-label="Valuation in USD" value={band} onChange={e=>setBand(e.target.value)}>{bands.map(([k,label])=><option key={k} value={k}>{label}</option>)}</select>
+ <select value={sort} aria-label="Sort companies" onChange={e=>setSort(e.target.value)}><option value="cap">Highest valuation</option><option value="featured">Featured first</option><option value="az">Name A–Z</option></select></div>
+ <p className="text-xs text-slate-500 mb-4">{desk===null?"Loading valuations…":desk===false?"Market data unavailable.":("Estimated group caps at previous close · ECB FX "+desk.fxDate+".")} Private rounds are historical. Companies without a value appear last in valuation order.</p>
  {raw===false&&<p role="status">Product archive unavailable. Only sourced products are listed.</p>}
  {failed&&<p role="alert">Archive unavailable. Showing the editorial selection only.</p>}
  {data&&!list.length&&<button className="p-6 underline" onClick={reset}>No matches. Clear filters</button>}
  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
  {(data||failed)&&list.slice(0,limit).map(p=><button key={p.name} onClick={()=>go(p)} className="company">
  <div className="flex items-center gap-2 w-full justify-between"><Brand p={p}/><ArrowRight size={17} className="shrink-0 text-slate-400"/></div>
- <p>{p.brief}</p>
+ {p.usd>0&&<div className="flex items-center gap-2 text-xs text-slate-600"><strong className="font-mono text-lg text-teal-800">{money(p.usd)}</strong>{p.stamp}</div>}<p>{p.brief}</p>
  {!!p.systems.length&&<div className="border-l-2 border-teal-500 pl-3 text-xs leading-5 text-slate-700"><b className="text-teal-800">Products · </b>{p.systems.slice(0,2).map(x=>x.name).join(" · ")}{p.systems.length>2?" +"+(p.systems.length-2):""}</div>}
  <div className="mt-auto flex flex-wrap gap-1">{p.tags.slice(0,3).map(t=><span className="text-xs text-slate-600 rounded bg-slate-100 px-2 py-1" key={t}>{t}</span>)}</div>
  <div className="border-t w-full pt-3 flex justify-between text-xs items-center gap-2"><span className={p.r?"font-semibold text-teal-700":"text-slate-500"}>{p.r?"Sourced brief":"Directory overview"}</span><span className="text-slate-500 truncate">{p.r?host(p.r.url):"Unreviewed"}</span></div>
