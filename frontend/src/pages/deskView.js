@@ -57,9 +57,9 @@ export function mountDesk(root,market,logos=()=>[]){
  function strip(valid){
   const first=['HO.PA','AIR.PA','SAF.PA','RHM.DE'];
   const rank=r=>stars.has(r.symbol)?-1:first.includes(r.symbol)?first.indexOf(r.symbol):10;
-  const picks=valid.filter(r=>Number.isFinite(r.price)).sort((a,b)=>rank(a)-rank(b)).slice(0,4);
+  const picks=valid.filter(r=>Number.isFinite(r.price)).sort((a,b)=>market?(b.usd||0)-(a.usd||0):rank(a)-rank(b)).slice(0,4);
   if(!picks.length)return '';
-  return '<div class="quotes">'+picks.map(r=>'<a class="quote" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/" target="_blank" rel="noreferrer"><div class="identity">'+brand(r.name)+'<span><strong>'+e(r.name)+'</strong><small>'+e(r.symbol)+'</small></span></div><div class="bar"><span class="closeprice">'+num(r.price)+' <small>'+e(r.ccy)+'</small></span>'+chart(r.series?.slice(-6))+'</div><div class="bar meta"><span>'+pct(r.d5)+' · 5D</span>'+date(r.asof)+'</div></a>').join('')+'</div>';
+  return '<div class="quotes">'+picks.map(r=>'<a class="quote" href="https://finance.yahoo.com/quote/'+encodeURIComponent(r.symbol)+'/" target="_blank" rel="noreferrer"><div class="identity">'+brand(r.name)+'<span><strong>'+e(r.name)+'</strong><small>'+e(r.symbol)+(market&&r.usd?' · '+money(r.usd):'')+'</small></span></div><div class="bar"><span class="closeprice">'+num(r.price)+' <small>'+e(r.ccy)+'</small></span>'+chart(r.series?.slice(-6))+'</div><div class="bar meta"><span>'+pct(r.d5)+' · 5D</span>'+date(r.asof)+'</div></a>').join('')+'</div>';
  }
  function articles(){
   const seen=new Set(),matches=data.news.filter(n=>{
