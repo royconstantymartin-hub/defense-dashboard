@@ -1,3 +1,4 @@
+import ContractTracker from "@/pages/ContractTracker";
 import { useEffect, useState, createContext, useContext } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -121,6 +122,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Layout />}>
             <Route index element={<Desk />} />
+            <Route path="contracts" element={<ContractTracker />} />
             <Route path="markets" element={<Desk market />} />
             <Route path="explore" element={<MarketData />} />
             <Route path="home" element={<Home />} />
