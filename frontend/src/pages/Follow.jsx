@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -7,8 +7,14 @@ import {
   ShieldCheck, BarChart3, FileText, Lock, Unlock, Download, ChevronLeft, ChevronRight,
 } from "lucide-react";
 
-// ─── 20 free reports — all cover images and PDF links verified ─────────────────
+// Official editions first, then the research archive.
 const REPORTS = [
+{"id":"update26-0","title":"SIPRI Top 100 · 2025","date":"Dec 2026","pdfUrl":"https://www.sipri.org/sites/default/files/2026-12/fs_2612_top_100_2025.pdf","url":"https://www.sipri.org/sites/default/files/2026-12/fs_2612_top_100_2025.pdf","highlight":"Compare arms revenues and rankings across the 100 largest suppliers.","type":"Report","source":"SIPRI","sourceUrl":"https://www.sipri.org","color":"#103453","accent":"#78dfce"},
+{"id":"update26-1","title":"EDA Defence Data 2025–2026","date":"2026","pdfUrl":"https://www.eda.europa.eu/docs/default-source/eda-publications/2026-eda_defencedata_webpublic.pdf","url":"https://www.eda.europa.eu/docs/default-source/eda-publications/2026-eda_defencedata_webpublic.pdf","highlight":"Compare EU defence spending, investment and research.","type":"Report","source":"EDA","sourceUrl":"https://www.eda.europa.eu","color":"#125450","accent":"#78dfce"},
+{"id":"update26-2","title":"SIPRI Yearbook 2026 · Summary","date":"Jun 2026","pdfUrl":"https://www.sipri.org/sites/default/files/2026-06/yb26_summary_en_1.pdf","url":"https://www.sipri.org/sites/default/files/2026-06/yb26_summary_en_1.pdf","highlight":"Review global security, armaments and disarmament.","type":"Report","source":"SIPRI","sourceUrl":"https://www.sipri.org","color":"#183d78","accent":"#78dfce"},
+{"id":"update26-3","title":"World military expenditure · 2025","date":"Apr 2026","pdfUrl":"https://www.sipri.org/sites/default/files/2026-04/2604_milex_2025.pdf","url":"https://www.sipri.org/sites/default/files/2026-04/2604_milex_2025.pdf","highlight":"Compare national spending, regional trends and military burdens.","type":"Report","source":"SIPRI","sourceUrl":"https://www.sipri.org","color":"#103453","accent":"#78dfce"},
+{"id":"update26-4","title":"International arms transfers · 2025","date":"Mar 2026","pdfUrl":"https://www.sipri.org/sites/default/files/2026-03/fs_2603_at_2025.pdf","url":"https://www.sipri.org/sites/default/files/2026-03/fs_2603_at_2025.pdf","highlight":"Compare suppliers and recipients by volume of major weapons transferred.","type":"Report","source":"SIPRI","sourceUrl":"https://www.sipri.org","color":"#125450","accent":"#78dfce"},
+{"id":"update26-5","title":"NATO Secretary General’s Annual Report 2025","date":"2026","pdfUrl":"https://www.nato.int/content/dam/nato/webready/documents/publications-and-reports/annual-reports/sgar25-en.pdf","url":"https://www.nato.int/content/dam/nato/webready/documents/publications-and-reports/annual-reports/sgar25-en.pdf","highlight":"Review Alliance spending and capability priorities.","type":"Report","source":"NATO","sourceUrl":"https://www.nato.int","color":"#183d78","accent":"#78dfce"},
   // SIPRI
   {
     id: "sipri-yearbook-2025",
@@ -279,7 +285,7 @@ const REPORTS = [
 
 // ─── Paid subscription references ────────────────────────────────────────────
 const PAID_REFS = [
-  { id: "mil-balance",   title: "The Military Balance 2025",      source: "IISS",        url: "https://www.iiss.org/",                                  note: "Annual global armed forces data" },
+  { id: "mil-balance",   title: "The Military Balance 2026",      source: "IISS",        url: "https://www.iiss.org/events/2026/02/the-military-balance-2026-launch/",                                  note: "Annual global armed forces data" },
   { id: "strat-survey",  title: "Strategic Survey 2025",          source: "IISS",        url: "https://www.iiss.org/",                                  note: "Annual strategic assessment" },
   { id: "janes-armies",  title: "Jane's World Armies",            source: "Jane's",      url: "https://www.janes.com/",                                 note: "Ground forces reference" },
   { id: "janes-budgets", title: "Jane's Defence Budgets",         source: "Jane's",      url: "https://www.janes.com/",                                 note: "Defence spending analysis" },
@@ -473,6 +479,18 @@ function ReportCoverCard({ report }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function Follow() {
+  const [publishers,setPublishers]=useState(null);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/desk",{signal:controller.signal}).then(r=>r.ok?r.json():Promise.reject()).then(({news})=>{
+      const counts=new Map();
+      for(const n of news||[])if(n.source&&n.title&&/^en(?:[-_]|$)/i.test(n.language||"")&&/^https?:\/\//i.test(n.url)){
+        counts.set(n.source,(counts.get(n.source)||0)+1);
+      }
+      setPublishers([...counts].sort((a,b)=>b[1]-a[1]));
+    }).catch(()=>{if(!controller.signal.aborted)setPublishers([])});
+    return ()=>controller.abort();
+  },[]);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("all");
   const carouselRef = useRef(null);
@@ -494,7 +512,7 @@ export default function Follow() {
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
         <div>
           <h1 className="font-heading text-3xl font-bold text-slate-900 tracking-tight">Sources &amp; methodology</h1>
-          <p className="text-slate-500 text-sm mt-1">Open sources used for the platform: specialist press, institutions, think tanks and market data.</p>
+          <p className="text-slate-500 text-sm mt-1">Briefing publishers, research reports and specialist directories.</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-500 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 max-w-xs">
           <span className="text-amber-500">ℹ</span>
@@ -502,6 +520,11 @@ export default function Follow() {
         </div>
       </div>
 
+      <details className="bg-white border border-slate-200 rounded-xl p-4">
+        <summary className="font-semibold text-sm cursor-pointer">Daily briefing · English-language publishers {publishers?.length ? "("+publishers.length+")" : ""}</summary>
+        <p className="mt-2 text-sm text-slate-600">Counts cover the latest seven-day sample before duplicate headlines are removed. News highlights listed companies. Events selects reported milestones by headline. Markets ranks shares over five trading sessions.</p>
+        <div className="flex flex-wrap gap-2 mt-3">{publishers===null?"Loading…":publishers.length?publishers.map(([name,count])=><span key={name} className="rounded bg-slate-100 px-2 py-1 text-xs">{name} · {count}</span>):"No recent publisher data available."}</div>
+      </details>
       {/* ── Stats ── */}
       <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="bg-white border border-slate-200 rounded-xl p-3">
