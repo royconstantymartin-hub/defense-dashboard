@@ -1,3 +1,4 @@
+import {CountryBrief,briefs} from "@/components/CountryBrief";
 import { useEffect, useRef, useState, useCallback, useMemo, memo } from "react";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
@@ -1972,6 +1973,7 @@ function CountryProfileSection({ country, allExpenditures, onOpenContractsSheet 
         </div>
       </div>
 
+      <CountryBrief code={country.country_code}/>
       {/* Contracts & Regulations quick-access */}
       {onOpenContractsSheet && (
         <div className="flex justify-end">
@@ -2505,6 +2507,7 @@ export default function Expenditures() {
   const [sortBy, setSortBy] = useState("expenditure_desc");
   const [chartMode, setChartMode] = useState("absolute");
   const [mapMode, setMapMode] = useState("absolute");
+  const [standalone,setStandalone]=useState("");
   const [pinnedCountry, setPinnedCountry] = useState(null);
   const [contractsSheetCountry, setContractsSheetCountry] = useState(null);
   const [compareList, setCompareList] = useState([]);
@@ -2656,6 +2659,17 @@ export default function Expenditures() {
         </div>
       </div>
 
+      <section className="rounded-xl bg-slate-900 text-white p-5 space-y-3">
+        <h2 className="text-lg font-semibold">Industry briefs</h2>
+        <div className="flex gap-2 flex-wrap">{Object.entries(briefs).map(([code,[name]])=>
+          <button key={code} className={"inline-flex gap-2 items-center text-xs px-3 py-2 rounded-md "+((standalone||focusCountry?.country_code)===code?"bg-teal-700":"bg-slate-800 hover:bg-slate-700")} onClick={()=>{
+            const entry=expenditures.find(x=>x.country_code===code);
+            setStandalone(entry?"":code);
+            setPinnedCountry(entry||null);
+            if(entry)setTimeout(()=>profileRef.current?.scrollIntoView({behavior:"smooth",block:"start"}),80);
+          }}><img alt="" src={getFlag(code)} className="w-4"/>{name}</button>)}</div>
+      </section>
+      {standalone&&<div><button className="text-xs underline mb-2" onClick={()=>setStandalone("")}>Close brief</button><CountryBrief code={standalone}/></div>}
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-white border-slate-200 shadow-sm">
