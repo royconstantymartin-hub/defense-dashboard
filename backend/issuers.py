@@ -91,7 +91,31 @@ async def refresh(db):
         await asyncio.gather(*(one(t) for t in UNIVERSE))
         log.info("Issuer refresh complete")
 
+# Reference FX is shared across the whole ranking, including on cold starts.
+fx = {"day":"2026-12-21","rates":{"EUR":1,"USD":1.0707,"GBP":0.83743,"SEK":11.2465,"NOK":10.6535}}
+fx_check = None
+
+def update_fx():
+    import requests
+    import xml.etree.ElementTree as ET
+    global fx
+    try:
+        r=requests.get("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",timeout=5)
+        r.raise_for_status()
+        day=ET.fromstring(r.content).find(".//*[@time]")
+        stamp=date.fromisoformat(day.attrib["time"])
+        rates={c.attrib["currency"]:float(c.attrib["rate"]) for c in day}
+        rates["EUR"]=1
+        if fx["day"] <= stamp.isoformat() <= utc().date().isoformat() and all(0<rates[k]<1000 for k in fx["rates"]):
+            fx={"day":stamp.isoformat(),"rates":{k:rates[k] for k in fx["rates"]}}
+    except Exception:
+        log.warning("ECB unavailable, keeping dated rates")
+
 async def briefing(db):
+    global fx_check
+    if not fx_check or utc()-fx_check>timedelta(hours=6):
+        fx_check=utc()
+        asyncio.create_task(asyncio.to_thread(update_fx))
     quotes={r.pop("_id"):r for r in await db.issuer_quotes.find({"_id":{"$in":list(UNIVERSE)}}).to_list(100)}
     rows=[]
     for t,(name,ccy) in UNIVERSE.items():
@@ -108,4 +132,9 @@ async def briefing(db):
     deal_query=quality.visible()
     deal_query["announced_date"]={"$lte":now.isoformat()}
     deals=await db.ma_activities.find(deal_query,{"_id":0,"announced_date":1,"acquirer":1,"target":1,"deal_class":1,"source_url":1,"last_verified_at":1}).sort("announced_date",-1).limit(6).to_list(6)
-    return dict(rows=rows,news=news,deals=deals,at=now.isoformat())
+    ref=fx
+    for row in rows:
+        cap=row.get("cap")
+        if cap and cap>0 and not row["stale"] and not row.get("failed"):
+            row["usd"]=round(cap*ref["rates"]["USD"]/ref["rates"][row["ccy"]])
+    return dict(fxDate=ref["day"],rows=rows,news=news,deals=deals,at=now.isoformat())
