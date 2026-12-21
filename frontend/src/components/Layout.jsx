@@ -32,7 +32,7 @@ const navItems = [
   { path: "/", icon: Home, label: "Daily briefing" },
   { path: "/home", icon: Rss, label: "News & catalysts" },
   { path: "/markets", icon: TrendingUp, label: "Markets" },
-  { path: "/announcements", icon: Activity, label: "Events" },
+  { path: "/announcements", icon: Activity, label: "Programme events" },
   { path: "/ma-activity", icon: Handshake, label: "M&A & investment" },
   { path: "/private-players", icon: Lock, label: "Companies" },
   { path: "/expenditures", icon: Globe, label: "Countries & programmes" },
