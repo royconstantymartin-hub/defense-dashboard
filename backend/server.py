@@ -3000,6 +3000,31 @@ async def health():
 async def quality_report():
     return await quality.report(db)
 
+_spending_cache = {}
+@api_router.get("/spending-series/{code}")
+def spending_series(code: str):
+    import time
+    import requests
+    if code not in "ID IN JP KR SG AU DE FR PL IT GB ES SA AE QA".split():
+        raise HTTPException(404)
+    cached=_spending_cache.get(code)
+    if cached and time.time()-cached[0]<86400:
+        return cached[1]
+    try:
+        r=requests.get(f"https://api.worldbank.org/v2/country/{code}/indicator/MS.MIL.XPND.CD",
+                       params={"format":"json","per_page":20},timeout=7)
+        r.raise_for_status()
+        rows=r.json()[1]
+        values={int(x["date"]):x["value"] for x in rows if x["country"]["id"]==code and isinstance(x["value"],(int,float)) and x["value"]>0}
+        end=max(values)
+        result=[{"year":y,"usd":values.get(y)} for y in range(end-9,end+1)]
+        _spending_cache[code]=(time.time(),result)
+        return result
+    except Exception:
+        if cached:
+            return cached[1]
+        raise HTTPException(503,"Spending history unavailable")
+
 @api_router.get("/desk")
 async def desk():
     return await issuers.briefing(db)
