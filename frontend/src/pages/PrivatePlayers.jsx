@@ -1,3 +1,5 @@
+import {catalogue,portfolioIndex,productURL,companyURL} from "@/lib/systemBriefs";
+import {Link} from "react-router-dom";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useSearchParams} from "react-router-dom";
 import axios from "axios";
@@ -75,7 +77,6 @@ const reports=[
    "Electronics"
   ],
   "brief": "Ground Master is Thales’ family of air surveillance radars. It is one part of a broader defence electronics portfolio.",
-  "watch": "Do radar orders include long-term maintenance and upgrades, or only equipment?",
   "url": "https://www.thalesgroup.com/en/print/pdf/node/21241#page=2"
  },
  {
@@ -87,7 +88,6 @@ const reports=[
    "OSINT"
   ],
   "brief": "Sahar combines open-source data analysis, AI and human investigation for intelligence teams.",
-  "watch": "How much of a deployment can customers run independently of Sahar analysts?",
   "url": "https://sahar.fr/fr/"
  },
  {
@@ -98,7 +98,6 @@ const reports=[
    "Air Defense"
   ],
   "brief": "TYTAN develops drone interceptors designed to fit into existing air defence systems.",
-  "watch": "Which integrations have moved from demonstrations to repeat orders?",
   "url": "https://www.tytan-technologies.com/"
  },
  {
@@ -109,7 +108,6 @@ const reports=[
    "ISR"
   ],
   "brief": "The UK selected TEKEVER’s AR5 for CORVUS, an aerial surveillance programme for the British Army.",
-  "watch": "How much of programme delivery will sit with UK suppliers?",
   "url": "https://www.tekever.com/news/tekever-selected-to-deliver-corvus-the-british-armys-new-surveillance-capability/"
  },
  {
@@ -120,7 +118,6 @@ const reports=[
    "Intelligence"
   ],
   "brief": "France selected the Argonos platform for OTDH, a programme for processing large and varied datasets.",
-  "watch": "Can the company reuse the same platform across ministries with different data rules?",
   "url": "https://www.chapsvision.com/fr/press-release/chapsvision-choisi-par-la-france-pour-deployer-Argonos-pour-otdh/"
  },
  {
@@ -131,7 +128,6 @@ const reports=[
    "AI"
   ],
   "brief": "Harmattan develops autonomous defence systems and treats volume manufacturing as part of its product strategy.",
-  "watch": "What evidence shows repeat deliveries beyond initial customer trials?",
   "url": "https://harmattan.ai/company/"
  },
  {
@@ -142,7 +138,6 @@ const reports=[
    "Software"
   ],
   "brief": "Prevail is Comand AI’s command and control platform. The company reports use by units in France, Germany and Ukraine.",
-  "watch": "Do deployments expand from individual units to national procurement contracts?",
   "url": "https://www.comand.ai/news/comand-ai-raises-%E2%82%AC32-million-series-a-to-scale-ai-native-command-and-control-platform-across-nato"
  },
  {
@@ -153,7 +148,6 @@ const reports=[
    "Counter-UAS"
   ],
   "brief": "Alta Ares develops short-range air defence systems and has announced a partnership with Airbus Defence and Space.",
-  "watch": "Which partner controls customer support and follow-on sales?",
   "url": "https://www.altaares.com/?c643dba4_page=1"
  },
  {
@@ -164,7 +158,6 @@ const reports=[
    "Drones"
   ],
   "brief": "STARK announced a research centre for electronic warfare, extending its work beyond unmanned platforms.",
-  "watch": "Which research projects secure a funded customer programme?",
   "url": "https://stark-defence.com/en/news/from-the-battlefield-to-orbit"
  },
  {
@@ -176,7 +169,6 @@ const reports=[
    "Autonomous"
   ],
   "brief": "Helsing is developing CA-1 Europa, an autonomous combat aircraft. It remains a development programme.",
-  "watch": "Which milestones are backed by customer funding?",
   "url": "https://helsing.ai/europa"
  },
  {
@@ -187,7 +179,6 @@ const reports=[
    "Electronic Warfare"
   ],
   "brief": "Cerbair specialises in detecting and identifying drones through their radio signals.",
-  "watch": "How often is Cerbair selected as a subsystem supplier rather than the primary contractor?",
   "url": "https://www.cerbair.com/"
  },
  {
@@ -199,7 +190,6 @@ const reports=[
    "Autonomous"
   ],
   "brief": "Lattice connects Anduril products with equipment supplied by governments and third parties.",
-  "watch": "Will customers procure Lattice separately from Anduril hardware?",
   "url": "https://www.anduril.com/"
  },
  {
@@ -210,7 +200,6 @@ const reports=[
    "ISR"
   ],
   "brief": "Quantum Systems supplies the Vector reconnaissance drone, selected under Germany’s FALKE procurement.",
-  "watch": "Are follow-on orders accompanied by local training and repair contracts?",
   "url": "https://quantum-systems.com/wp-content/uploads/2025/07/QS_230927_PR_FALKE-Tender_BAAINBw_EN-1.pdf#page=2"
  },
  {
@@ -221,7 +210,6 @@ const reports=[
    "Aerospace"
   ],
   "brief": "Safran develops propulsion systems for commercial and military aircraft. Its role continues through engine support.",
-  "watch": "How does the mix of new engines and maintenance affect revenue?",
   "url": "https://www.safran-group.com/group/profile/aircraft-propulsion"
  },
  {
@@ -232,7 +220,6 @@ const reports=[
    "Submarines"
   ],
   "brief": "The Scorpène submarine programme in India illustrates Naval Group’s approach to local construction with a partner shipyard.",
-  "watch": "Which support activities stay with the original designer after delivery?",
   "url": "https://www.naval-group.com/sites/default/files/2021-11/PR_20211125_Commissioning%20of%20INS%20Vela.pdf#page=2"
  },
  {
@@ -243,7 +230,6 @@ const reports=[
    "Missiles"
   ],
   "brief": "MBDA’s naval portfolio includes the ASTER family of air defence missiles.",
-  "watch": "Are new orders driven by additional ships or replenishment of existing stocks?",
   "url": "https://www.mbda-systems.com/country-fr/mbda-aux-cotes-de-la-marine-nationale-pour-celebrer-ses-400-ans"
  },
  {
@@ -254,7 +240,6 @@ const reports=[
    "Land Systems"
   ],
   "brief": "CAESAR Mk II is the next generation of KNDS’s truck-mounted artillery system.",
-  "watch": "How much of each export order is manufactured locally?",
   "url": "https://knds.com/fr/produits/systemes/caesar-mk-2"
  },
  {
@@ -266,7 +251,6 @@ const reports=[
    "Maritime"
   ],
   "brief": "Unseenlabs uses satellites to locate radio emissions at sea and support maritime surveillance.",
-  "watch": "Are customers buying recurring area coverage or individual reports?",
   "url": "https://unseenlabs.space/wp-content/uploads/2023/11/PR_BRO-10-et-BRO-11_UNSEENLABS.pdf#page=2"
  },
  {
@@ -277,7 +261,6 @@ const reports=[
    "Maritime"
   ],
   "brief": "Terma’s SCANTER range supplies radar surveillance for maritime and other applications.",
-  "watch": "Which shipbuilders standardise on SCANTER across multiple vessels?",
   "url": "https://www.terma.com//capabilities/radar-systems"
  },
  {
@@ -288,7 +271,6 @@ const reports=[
    "Software"
   ],
   "brief": "DroneShield combines radio sensing with software that brings together data from multiple sensors.",
-  "watch": "Do equipment sales generate recurring software subscriptions?",
   "url": "https://www.droneshield.com/products-software"
  },
  {
@@ -299,7 +281,6 @@ const reports=[
    "Radar"
   ],
   "brief": "Look Up provides space surveillance and tracks objects in orbit for defence and commercial users.",
-  "watch": "Which customers buy tracking data independently of the sensors?",
   "url": "https://www.lookupspace.com/fr"
  },
  {
@@ -310,7 +291,6 @@ const reports=[
    "Analytics"
   ],
   "brief": "Aldoria maintains an orbital catalogue and offers monitoring services for satellite operators.",
-  "watch": "Can operators integrate alerts directly into fleet management software?",
   "url": "https://www.aldoria.com/fr/surveillance-orbitale-avancee/"
  },
  {
@@ -321,7 +301,6 @@ const reports=[
    "Propulsion"
   ],
   "brief": "Exotrail’s spaceware Hall thrusters provide electric propulsion for satellites.",
-  "watch": "Which satellite platforms adopt the thruster as standard equipment?",
   "url": "https://www.exotrail.com/product/hall-thrusters-spaceware"
  },
  {
@@ -332,7 +311,6 @@ const reports=[
    "Launch"
   ],
   "brief": "Based in Reims, Latitude develops launch technology for the European space market.",
-  "watch": "What portion of launch demand is backed by firm bookings?",
   "url": "https://www.latitude.eu/company/"
  },
  {
@@ -343,7 +321,6 @@ const reports=[
    "Satellites"
   ],
   "brief": "Aerospacelab builds satellite platforms. Lockheed Martin selected the company and its US subsidiary as suppliers.",
-  "watch": "Does the initial selection lead to serial production?",
   "url": "https://www.aerospacelab.com/blog/press-releases-1/aerospacelab-selected-by-lockheed-martin-for-satellite-platform-supply-37"
  },
  {
@@ -354,7 +331,6 @@ const reports=[
    "Space"
   ],
   "brief": "Isar Aerospace develops launch vehicles and has announced the start of series production.",
-  "watch": "How quickly can factory output translate into completed flights?",
   "url": "https://isaraerospace.com/press/isar-aerospace-inaugurates-series-production-and-unveils-reusable-super-heavy-launcher"
  },
  {
@@ -365,7 +341,6 @@ const reports=[
    "Space"
   ],
   "brief": "Rocket Factory Augsburg develops launch vehicles and its own staged-combustion engines.",
-  "watch": "Can its launch schedule compete with shared flights on larger rockets?",
   "url": "https://www.rfa.space/"
  },
  {
@@ -376,7 +351,6 @@ const reports=[
    "Maritime"
   ],
   "brief": "Schiebel’s CAMCOPTER unmanned aircraft serve naval and land-based customers.",
-  "watch": "Which naval customers move from ship trials to fleet-wide purchases?",
   "url": "https://schiebel.net/"
  },
  {
@@ -387,7 +361,6 @@ const reports=[
    "Logistics"
   ],
   "brief": "Windracers offers ULTRA unmanned aircraft together with planning and flight services.",
-  "watch": "Do users prefer buying aircraft or contracting for a transport service?",
   "url": "https://windracers.com/ultra/"
  },
  {
@@ -398,7 +371,6 @@ const reports=[
    "ISR"
   ],
   "brief": "France’s defence ministry selected Novadem’s NX70 compact drone for deployed units.",
-  "watch": "What portion of demand comes from replacing or upgrading existing fleets?",
   "url": "https://novadem.com/download/Communiqu%C3%A9%20de%20Presse%20-%20Le%20MinArm%20fait%20le%20choix%20des%20NX70%20pour%20%C3%A9quiper%20ses%20soldats%20en%20OPEX.pdf#page=1"
  },
  {
@@ -409,7 +381,6 @@ const reports=[
    "Services"
   ],
   "brief": "Drone Volt builds professional drones and offers services for industrial customers.",
-  "watch": "How much revenue comes from repeat inspection work?",
   "url": "https://www.dronevolt.com/fr/le-groupe-drone-volt/"
  },
  {
@@ -420,7 +391,6 @@ const reports=[
    "Autonomous"
   ],
   "brief": "Seaber develops compact autonomous underwater vehicles, including the RAVEN range.",
-  "watch": "Which customers need a fleet of vehicles rather than a single survey unit?",
   "url": "https://seaber.fr/redefining-compact-auv-market.html"
  },
  {
@@ -431,7 +401,6 @@ const reports=[
    "Analytics"
   ],
   "brief": "Caen-based Sinay provides maritime data tools including ship tracking by vessel name or identifier.",
-  "watch": "Which customers embed tracking data into their own software?",
   "url": "https://sinay.ai/en/sinay-hub/vessel-tracking/"
  },
  {
@@ -442,7 +411,6 @@ const reports=[
    "Autonomous"
   ],
   "brief": "Saildrone builds uncrewed surface vessels. Its Surveyor class supports ocean mapping and maritime observation.",
-  "watch": "Are multi-year survey services displacing vessel purchases?",
   "url": "https://www.saildrone.com/news/new-saildrone-surveyor-usv"
  },
  {
@@ -453,7 +421,6 @@ const reports=[
    "Space"
   ],
   "brief": "Planet supplies Earth observation imagery and analysis tools to government customers.",
-  "watch": "Do contracts cover continuous monitoring or individual imagery requests?",
   "url": "https://www.planet.com/industries/government/"
  },
  {
@@ -464,7 +431,6 @@ const reports=[
    "Space"
   ],
   "brief": "BlackSky sells satellite imagery services, including reserved access to its Gen-3 constellation.",
-  "watch": "What share of demand comes from customers reserving capacity?",
   "url": "https://blacksky.com/press-releases/blacksky-wins-expanded-seven-figure-gen-3-assured-contract-with-international-defense-partner/"
  },
  {
@@ -476,7 +442,6 @@ const reports=[
    "Imagery"
   ],
   "brief": "Capella offers radar satellite imagery and secure data delivery for defence and intelligence customers.",
-  "watch": "Which customers buy imagery rather than a dedicated satellite system?",
   "url": "https://www.capellaspace.com/industry/defense-intelligence"
  },
  {
@@ -487,7 +452,6 @@ const reports=[
    "SIGINT"
   ],
   "brief": "RFGeo uses satellite measurements to locate sources of radio signals and present them as geospatial data.",
-  "watch": "Which mapping platforms distribute RFGeo as a standard data layer?",
   "url": "https://www.he360.com/wp-content/uploads/HawkEye-360-RFGeo-Product-Sheet-May-2024.pdf#page=1"
  },
  {
@@ -498,7 +462,6 @@ const reports=[
    "Analytics"
   ],
   "brief": "Spire processes satellite data for government, weather and aviation applications.",
-  "watch": "How much business comes from data subscriptions versus dedicated missions?",
   "url": "https://spire.com/"
  },
  {
@@ -509,7 +472,6 @@ const reports=[
    "Sensors"
   ],
   "brief": "Dronetag builds Remote ID equipment and detection products for identifying drones in shared airspace.",
-  "watch": "Which markets require operators to retrofit existing aircraft?",
   "url": "https://www.dronetag.com/index.html"
  },
  {
@@ -520,14 +482,14 @@ const reports=[
    "Directed Energy"
   ],
   "brief": "EOS develops remote weapon systems and counter-drone products including high-energy lasers.",
-  "watch": "Which announced projects have entered funded production?",
   "url": "https://eos-aus.com/defence/"
  }
 ];
 const norm = s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const host = s=>s.split("/")[2].replace(/^www\./,"");
 const safe = s=>/^https?:\/\//i.test(s||"");
-function directory(data){
+function directory(data,products){
+  const portfolio=portfolioIndex(products);
   const map=new Map();
   for(const p of data){
     const key=norm(p.name);
@@ -543,8 +505,9 @@ function directory(data){
     const name=r?.name||p.name;
     const country=r?.country||p.country||"Other";
     const brief=r?.brief||p.description||[country,...tags].join(" · ");
-    const terms=norm([name,country,ticker,...tags,...(p.specializations||[]),brief,...(p.aliases||[]),...(p.programs||[])].join(" "));
-    return {...p,name,country,brief,tags,categories,type,terms,r,rank:i,website:r?host(r.url):p.website};
+    const systems=portfolio(name);
+    const terms=norm([name,...systems.map(x=>x.name+" "+(x.role||x.product_type)),country,ticker,...tags,...(p.specializations||[]),brief,...(p.aliases||[]),...(p.programs||[])].join(" "));
+    return {...p,systems,name,country,brief,tags,categories,type,terms,r,rank:i,website:r?host(r.url):p.website};
   };
   const top=reports.map((r,i)=>{
     const k=norm(r.name), p=map.get(k)||{};
@@ -583,7 +546,16 @@ function Brief({p,close,full,related,go}){
  <section><h3>{p.r?"Company brief":"Directory overview · unreviewed"}</h3>
  <p className="text-base leading-7 text-slate-800">{p.brief}</p>
  {p.r?<a className="mt-3 inline-flex items-center gap-1 text-xs text-teal-800" target="_blank" rel="noopener noreferrer" href={p.r.url}>{host(p.r.url)} <ArrowUpRight size={14}/> · Checked 20 Dec 2026</a>:<p className="text-xs mt-3 text-slate-500">Historical profile. Check product and programme details with the company.</p>}</section>
- {p.r?<section className="bg-teal-50 border-l-2 border-teal-600 p-4"><h3>Strategic question</h3><div className="text-teal-950 font-medium">{p.r.watch}</div></section>:p.programs?.length>0&&<section><h3>Programmes in the archive</h3>{p.programs.slice(0,5).join(" · ")}</section>}
+ <section>
+ <div className="flex items-baseline justify-between"><h3>Products & services · {p.systems.length}</h3>
+ {!!p.systems.length&&<Link className="text-teal-800 text-xs font-medium" to={companyURL(p.name)}>View catalogue →</Link>}</div>
+ {p.systems.slice(0,5).map(x=><div key={x.id} className="border-t py-3">
+ <Link to={productURL(x)} className="flex gap-2 justify-between font-semibold text-slate-900 hover:text-teal-700">{x.name}<ArrowRight size={16}/></Link>
+ <p className="text-sm text-slate-600 mt-1">{x.summary||x.product_type.replace(/_/g," ")}</p>
+ {x.source_url?<a className="text-xs text-teal-700" href={x.source_url} target="_blank" rel="noopener noreferrer">{host(x.source_url)} ↗</a>:<small className="text-slate-500">Archive · {x.manufacturer}</small>}
+ </div>)}
+ {!p.systems.length&&<p className="text-slate-500 text-sm">{p.programs?.length?"Archive programmes · "+p.programs.slice(0,5).join(" · "):"No products linked in the catalogue."}</p>}
+ </section>
  <section><h3>Coverage in the news archive</h3>{news?.length?news.map((a,i)=><a href={a.url} target="_blank" rel="noopener noreferrer" className="block border-b py-2 hover:text-teal-700" key={i}><small className="block text-slate-500">{String(a.publishedAt||"").slice(0,10)} · {host(a.url)}</small>{a.title} ↗</a>):<span className="text-slate-500">{news===null?"Searching…":news===false?"Archive unavailable.":"No matching coverage in the archive."}</span>}</section>
  {related.length>0&&<section><h3>Shared specialisations</h3>{related.map(c=><button key={c.name} className="w-full border-t py-3 flex items-center justify-between text-left" onClick={()=>go(c)}><Brand p={c}/><span className="text-xs text-teal-700">{c.tags.find(t=>p.tags.includes(t))}</span></button>)}</section>}
  {p.id&&<button className="w-full rounded-lg bg-slate-900 text-white font-medium py-3" onClick={full}>Open full archive profile →</button>}
@@ -594,7 +566,9 @@ export default function DefensePlayers(){
  const [data,setData]=useState(null), [failed,setFailed]=useState(false),[full,setFull]=useState(null);
  const [q,setQ]=useState(params.get("q")||""), [country,setCountry]=useState(""), [sector,setSector]=useState(""), [type,setType]=useState(""), [only,setOnly]=useState(false), [sort,setSort]=useState("featured"),[limit,setLimit]=useState(24);
  useEffect(()=>{axios.get(API+"/defense-players",{timeout:30000}).then(r=>setData(r.data)).catch(()=>setFailed(true))},[]);
- const all=useMemo(()=>directory(data||[]),[data]);
+ const [raw,setRaw]=useState(null);
+ useEffect(()=>{axios.get(API+"/products",{timeout:30000}).then(r=>setRaw(r.data)).catch(()=>setRaw(false))},[]);
+ const all=useMemo(()=>directory(data||[],catalogue(raw||[])),[data,raw]);
  const countries=[...new Set(all.map(p=>p.country))].sort();
  const active=all.find(p=>norm(p.name)===norm(params.get("company")));
  function go(p){
@@ -636,12 +610,14 @@ export default function DefensePlayers(){
  <div className="flex items-center gap-3 flex-wrap"><button aria-pressed={only} onClick={()=>setOnly(!only)} className={"rounded-full px-3 py-2 font-semibold "+(only?"bg-teal-800 text-white":"bg-teal-50 text-teal-800 border border-teal-200")}>{only?"✓ ":""}Sourced briefs only</button>
  <span aria-live="polite">{data||failed?list.length+" results":"Loading…"}</span>{(country||type||q||sector||only)&&<button onClick={reset} className="underline">Reset</button>}</div>
  <select value={sort} aria-label="Sort companies" onChange={e=>setSort(e.target.value)}><option value="featured">Featured first</option><option value="az">Name A–Z</option></select></div>
+ {raw===false&&<p role="status">Product archive unavailable. Only sourced products are listed.</p>}
  {failed&&<p role="alert">Archive unavailable. Showing the editorial selection only.</p>}
  {data&&!list.length&&<button className="p-6 underline" onClick={reset}>No matches. Clear filters</button>}
  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
  {(data||failed)&&list.slice(0,limit).map(p=><button key={p.name} onClick={()=>go(p)} className="company">
  <div className="flex items-center gap-2 w-full justify-between"><Brand p={p}/><ArrowRight size={17} className="shrink-0 text-slate-400"/></div>
  <p>{p.brief}</p>
+ {!!p.systems.length&&<div className="border-l-2 border-teal-500 pl-3 text-xs leading-5 text-slate-700"><b className="text-teal-800">Products · </b>{p.systems.slice(0,2).map(x=>x.name).join(" · ")}{p.systems.length>2?" +"+(p.systems.length-2):""}</div>}
  <div className="mt-auto flex flex-wrap gap-1">{p.tags.slice(0,3).map(t=><span className="text-xs text-slate-600 rounded bg-slate-100 px-2 py-1" key={t}>{t}</span>)}</div>
  <div className="border-t w-full pt-3 flex justify-between text-xs items-center gap-2"><span className={p.r?"font-semibold text-teal-700":"text-slate-500"}>{p.r?"Sourced brief":"Directory overview"}</span><span className="text-slate-500 truncate">{p.r?host(p.r.url):"Unreviewed"}</span></div>
  </button>)}</div>
