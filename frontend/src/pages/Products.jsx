@@ -1,3 +1,4 @@
+import {briefs,catalogue,canonical,matches} from "@/lib/systemBriefs";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -20,6 +21,7 @@ import { FLAGSHIP_PRODUCTS } from "@/data/flagship-products/index.js";
 import { getLogoUrls } from "@/lib/companyLogos";
 import ProductIllustration from "@/components/ProductIllustration";
 
+const usageOf=p=>(p.role||p.product_type).replace(/_/g," ").trim().toLowerCase();
 const CATEGORIES = [
   { value: "all", label: "All Categories", icon: Package },
   { value: "aircraft", label: "Aircraft", icon: Plane },
@@ -27,7 +29,7 @@ const CATEGORIES = [
   { value: "land", label: "Land Systems", icon: Target },
   { value: "missile", label: "Missiles", icon: Rocket },
   { value: "radar", label: "Radar Systems", icon: Radio },
-  { value: "cyber", label: "Cyber / EW", icon: Cpu },
+  { value: "cyber", label: "Software / EW", icon: Cpu },
   { value: "space", label: "Space", icon: Satellite },
 ];
 
@@ -102,129 +104,12 @@ const CATEGORY_SUBTYPES = {
   space: SPACE_SUBTYPES,
 };
 
-const MANUFACTURERS = [
-  { value: "all", label: "All Manufacturers" },
-  { value: "AeroVironment", label: "AeroVironment" },
-  { value: "Airbus Defence & Space", label: "Airbus Defence & Space" },
-  { value: "Almaz-Antey", label: "Almaz-Antey" },
-  { value: "Anduril Industries", label: "Anduril Industries" },
-  { value: "ARTEC", label: "ARTEC" },
-  { value: "Austal", label: "Austal" },
-  { value: "AVIC", label: "AVIC" },
-  { value: "BAE Systems", label: "BAE Systems" },
-  { value: "Baykar", label: "Baykar" },
-  { value: "Bell-Boeing", label: "Bell-Boeing" },
-  { value: "BMC Turkey", label: "BMC Turkey" },
-  { value: "Boeing Defense", label: "Boeing Defense" },
-  { value: "BrahMos Aerospace", label: "BrahMos Aerospace" },
-  { value: "Cochin Shipyard", label: "Cochin Shipyard" },
-  { value: "CSSC", label: "CSSC" },
-  { value: "Damen Naval", label: "Damen Naval" },
-  { value: "Dassault Aviation", label: "Dassault Aviation" },
-  { value: "Diehl Defence", label: "Diehl Defence" },
-  { value: "DRDO", label: "DRDO" },
-  { value: "Elbit Systems", label: "Elbit Systems" },
-  { value: "Epirus", label: "Epirus" },
-  { value: "Exail Technologies", label: "Exail Technologies" },
-  { value: "Fairchild Republic", label: "Fairchild Republic" },
-  { value: "Fincantieri", label: "Fincantieri" },
-  { value: "GDELS", label: "GDELS" },
-  { value: "General Atomics", label: "General Atomics" },
-  { value: "General Dynamics", label: "General Dynamics" },
-  { value: "Ghost Robotics", label: "Ghost Robotics" },
-  { value: "Grumman", label: "Grumman" },
-  { value: "Hanwha Defense", label: "Hanwha Defense" },
-  { value: "Hanwha Ocean", label: "Hanwha Ocean" },
-  { value: "Harmattan AI", label: "Harmattan AI" },
-  { value: "Helsing", label: "Helsing" },
-  { value: "Hensoldt", label: "Hensoldt" },
-  { value: "HESA", label: "HESA" },
-  { value: "Hindustan Aeronautics", label: "Hindustan Aeronautics" },
-  { value: "Huntington Ingalls", label: "Huntington Ingalls" },
-  { value: "Hyundai Rotem", label: "Hyundai Rotem" },
-  { value: "Israel Aerospace Industries", label: "Israel Aerospace Industries" },
-  { value: "Israel Military Industries", label: "Israel Military Industries" },
-  { value: "KNDS", label: "KNDS" },
-  { value: "Kongsberg Defence", label: "Kongsberg Defence" },
-  { value: "Kongsberg/Raytheon", label: "Kongsberg/Raytheon" },
-  { value: "Konštrukta-Defence", label: "Konštrukta-Defence" },
-  { value: "Korea Aerospace Industries", label: "Korea Aerospace Industries" },
-  { value: "Kratos Defense", label: "Kratos Defense" },
-  { value: "L3Harris Technologies", label: "L3Harris Technologies" },
-  { value: "Leonardo", label: "Leonardo" },
-  { value: "Lockheed Martin", label: "Lockheed Martin" },
-  { value: "MBDA", label: "MBDA" },
-  { value: "MBDA/Saab", label: "MBDA/Saab" },
-  { value: "MBDA/Thales", label: "MBDA/Thales" },
-  { value: "Milrem Robotics", label: "Milrem Robotics" },
-  { value: "Mitsubishi Electric", label: "Mitsubishi Electric" },
-  { value: "Mitsubishi Heavy Industries", label: "Mitsubishi Heavy Industries" },
-  { value: "Mitsubishi/Kawasaki", label: "Mitsubishi/Kawasaki" },
-  { value: "Naval Group", label: "Naval Group" },
-  { value: "Navantia", label: "Navantia" },
-  { value: "KNDS/Arquus/Thales", label: "KNDS/Arquus/Thales" },
-  { value: "KNDS/Lockheed Martin", label: "KNDS/Lockheed Martin" },
-  { value: "Norinco", label: "Norinco" },
-  { value: "Northrop Grumman", label: "Northrop Grumman" },
-  { value: "Oshkosh Defense", label: "Oshkosh Defense" },
-  { value: "Palantir Technologies", label: "Palantir Technologies" },
-  { value: "Panavia Aircraft", label: "Panavia Aircraft" },
-  { value: "Patria", label: "Patria" },
-  { value: "Quantum Systems", label: "Quantum Systems" },
-  { value: "Rafael Advanced Defense", label: "Rafael Advanced Defense" },
-  { value: "Rafael/Raytheon", label: "Rafael/Raytheon" },
-  { value: "Raytheon Technologies", label: "Raytheon Technologies" },
-  { value: "Raytheon/Lockheed Martin", label: "Raytheon/Lockheed Martin" },
-  { value: "Rheinmetall", label: "Rheinmetall" },
-  { value: "Rheinmetall BAE Systems", label: "Rheinmetall BAE Systems" },
-  { value: "RSK MiG", label: "RSK MiG" },
-  { value: "Saab AB", label: "Saab AB" },
-  { value: "Saab Kockums", label: "Saab Kockums" },
-  { value: "Sevmash", label: "Sevmash" },
-  { value: "Shield AI", label: "Shield AI" },
-  { value: "Sikorsky", label: "Sikorsky" },
-  { value: "Sukhoi/UAC", label: "Sukhoi/UAC" },
-  { value: "Tactical Missiles Corporation", label: "Tactical Missiles Corporation" },
-  { value: "Thales", label: "Thales" },
-  { value: "Thales Alenia Space", label: "Thales Alenia Space" },
-  { value: "Thales/Airbus", label: "Thales/Airbus" },
-  { value: "ThyssenKrupp Marine", label: "ThyssenKrupp Marine" },
-  { value: "Tupolev", label: "Tupolev" },
-  { value: "United Aircraft Corporation", label: "United Aircraft Corporation" },
-  { value: "Uralvagonzavod", label: "Uralvagonzavod" },
-  // Rising / emerging companies
-  { value: "Archer Defense / Archer Aviation", label: "Archer Defense" },
-  { value: "CASC (China Academy of Aerospace Aerodynamics)", label: "CASC (China)" },
-  { value: "Delair", label: "Delair" },
-  { value: "DeltaQuad", label: "DeltaQuad" },
-  { value: "Defendtex", label: "Defendtex" },
-  { value: "Dragoon / Teledyne FLIR OEM", label: "Dragoon / Teledyne FLIR" },
-  { value: "Elroy Air", label: "Elroy Air" },
-  { value: "Firestorm Labs", label: "Firestorm Labs" },
-  { value: "IdeaForge Technology", label: "IdeaForge Technology" },
-  { value: "Red Cat Holdings / Teal Drones", label: "Red Cat / Teal Drones" },
-  { value: "Schiebel", label: "Schiebel" },
-  { value: "Skydio", label: "Skydio" },
-  { value: "Skydweller Aero", label: "Skydweller Aero" },
-  { value: "Sky-Watch", label: "Sky-Watch" },
-  { value: "SYPAQ Systems", label: "SYPAQ Systems" },
-  { value: "Tekever", label: "Tekever" },
-  { value: "Vanilla Aircraft", label: "Vanilla Aircraft" },
-  // Expanded coverage — country-specific programmes
-  { value: "ZALA Aero Group (Kalashnikov Concern)", label: "ZALA Aero (Russia)" },
-  { value: "Special Technology Centre (STC)", label: "STC (Russia)" },
-  { value: "CETC (China Electronics Technology Group Corp.)", label: "CETC (China)" },
-  { value: "HBZK / Harbin Aircraft Industry Group", label: "HBZK / Harbin Aircraft (China)" },
-  { value: "Malloy Aeronautics", label: "Malloy Aeronautics (UK)" },
-  { value: "Evolve Dynamics", label: "Evolve Dynamics (UK)" },
-  { value: "DRDO / HAL (Hindustan Aeronautics Limited)", label: "DRDO / HAL (India)" },
-  { value: "LIG Nex1", label: "LIG Nex1 (South Korea)" },
-  { value: "Aeronautics Ltd.", label: "Aeronautics Ltd. (Israel)" },
-  { value: "Threod Systems", label: "Threod Systems (Estonia)" },
-  { value: "Unmanned Defence Systems (UDS)", label: "UDS (Lithuania)" },
-  { value: "Insitu (Boeing subsidiary)", label: "Insitu / Boeing" },
-  { value: "Nordic Unmanned", label: "Nordic Unmanned (Norway)" },
-];
+function ProductMark({item}){
+ const Icon=CATEGORIES.find(c=>c.value===item.category)?.icon||Package;
+ return <div className="absolute inset-0 flex flex-col items-center justify-center gap-3" style={{background:"radial-gradient(ellipse at top right,#195361,#122339 78%)"}}>
+ <div className="bg-white rounded-xl flex items-center justify-center w-14 h-14 p-2"><ManufacturerLogo key={item.manufacturer} name={item.manufacturer} sizeClass="w-full h-full" fallback={<Icon className="w-7 h-7 text-slate-800"/>}/></div>
+ <span className="text-xs font-medium text-teal-100 tracking-wide">{item.role}</span></div>
+}
 
 // Stable Wikimedia Commons image URLs for flagship products.
 // Uses Special:FilePath redirects which survive file renames on Commons.
@@ -888,7 +773,8 @@ const YOUTUBE_VIDEOS = {
 
 
 function ManufacturerLogo({ name, sizeClass = "w-5 h-5", fallback }) {
-  const urls = getLogoUrls(name);
+  const domain=briefs.find(b=>b.manufacturer===name)?.source_url.split("/")[2].replace(/^(www|support|lp)\./,"");
+  const urls = [...getLogoUrls(name),...(domain?["https://www.google.com/s2/favicons?sz=128&domain="+domain]:[])];
   const [urlIndex, setUrlIndex] = useState(0);
   if (!urls.length || urlIndex >= urls.length) return fallback ?? null;
   return (
@@ -908,6 +794,10 @@ export default function Products() {
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [usage,setUsage]=useState("");
+  const [sourced,setSourced]=useState(false);
+  const [unavailable,setUnavailable]=useState(false);
+  const manufacturers=[...new Set(products.flatMap(p=>[p.manufacturer,p.company]).filter(Boolean).concat(new URLSearchParams(location.search).get("manufacturer")||[]).filter(n=>n!=="all"))].sort((a,b)=>a.localeCompare(b));
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedManufacturer, setSelectedManufacturer] = useState(() => {
     const params = new URLSearchParams(location.search);
@@ -981,7 +871,8 @@ export default function Products() {
     const BATCH_SIZE = 8;
     const BATCH_DELAY_MS = 250;
     const timeouts = [];
-    filteredProducts.forEach((p, i) => {
+    filteredProducts.slice((currentPage-1)*ITEMS_PER_PAGE,currentPage*ITEMS_PER_PAGE).forEach((p, i) => {
+      if(p.editorial)return;
       const delay = Math.floor(i / BATCH_SIZE) * BATCH_DELAY_MS;
       if (delay === 0) {
         fetchWikiImage(p.id, p.name);
@@ -990,7 +881,7 @@ export default function Products() {
       }
     });
     return () => timeouts.forEach(clearTimeout);
-  }, [filteredProducts, fetchWikiImage]);
+  }, [filteredProducts, fetchWikiImage,currentPage]);
 
 
   // Convert a raw Wikimedia upload URL to its thumb variant (more reliably served).
@@ -1028,6 +919,8 @@ export default function Products() {
 
   const goToCompanyProfile = (e, manufacturer) => {
     e.stopPropagation();
+    const brand=canonical(manufacturer);
+    if(briefs.some(b=>b.manufacturer===brand)){navigate("/private-players?company="+encodeURIComponent(brand));return}
     setProfileName(manufacturer);
   };
 
@@ -1035,10 +928,9 @@ export default function Products() {
     const fetchProducts = async () => {
       try {
         const response = await axios.get(`${API}/products`);
-        setProducts(response.data);
-        setFilteredProducts(response.data);
+        setProducts(catalogue(response.data));
       } catch (error) {
-        console.error("Error fetching products:", error);
+        setUnavailable(true);setProducts(catalogue([]));
       } finally {
         setLoading(false);
       }
@@ -1046,14 +938,23 @@ export default function Products() {
     fetchProducts();
   }, []);
 
+  useEffect(()=>{
+    const item=new URLSearchParams(location.search).get("item");
+    if(item&&products.length){
+      const match=products.find(p=>p.name===item);
+      if(match)setSelectedProduct(match);
+    }
+  },[location.search,products]);
+  const dismiss=()=>{setSelectedProduct(null);if(new URLSearchParams(location.search).has("item"))navigate("/products",{replace:true})};
   // Reset inline video player when a different product is opened
   useEffect(() => {
     setPlayingVideo(false);
   }, [selectedProduct]);
 
   useEffect(() => {
-    let filtered = products;
+    let filtered = sourced?products.filter(p=>p.summary):products;
 
+    if(usage)filtered=filtered.filter(p=>usageOf(p)===usage);
     if (selectedCategory !== "all") {
       filtered = filtered.filter(p => p.category === selectedCategory);
     }
@@ -1067,21 +968,21 @@ export default function Products() {
     }
 
     if (selectedManufacturer !== "all") {
-      filtered = filtered.filter(p => p.manufacturer === selectedManufacturer);
+      filtered = filtered.filter(p => matches(p,selectedManufacturer));
     }
 
     if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(p =>
-        p.name.toLowerCase().includes(term) ||
-        p.product_type.toLowerCase().includes(term) ||
-        p.manufacturer.toLowerCase().includes(term)
-      );
+      const clean=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+      const parts=clean(searchTerm).split(" ");
+      filtered=filtered.filter(p=>{
+        const text=clean([p.name,p.manufacturer,p.company,p.category,p.product_type,p.role,p.summary,p.status].join(" "));
+        return parts.every(t=>text.includes(t));
+      });
     }
 
     setFilteredProducts(filtered);
     setCurrentPage(1);
-  }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products]);
+  }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products,sourced,usage]);
 
   const getCategoryIcon = (category) => {
     const cat = CATEGORIES.find(c => c.value === category);
@@ -1148,13 +1049,13 @@ export default function Products() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="font-heading text-3xl font-bold text-slate-900 tracking-tight">
-            Systems catalogue
+            Products & systems
           </h1>
-          <p className="text-slate-500 text-sm mt-1">Browse systems by domain, supplier and operational status. Compare up to three platforms.</p>
+          <p className="text-slate-500 text-sm mt-1">Explore equipment, software and services. Compare up to three products.</p>
         </div>
-        <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+        <div className="flex items-center gap-2 text-xs text-slate-500">
           <span className="font-mono text-slate-900">{filteredProducts.length}</span>
-          <span>systems matching the current selection</span>
+          <span>results</span>
         </div>
       </div>
 
@@ -1272,7 +1173,7 @@ export default function Products() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <Input
-            placeholder="Search products..."
+            placeholder="Search by product, company or use…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
@@ -1285,7 +1186,7 @@ export default function Products() {
             <SelectValue placeholder="Manufacturer" />
           </SelectTrigger>
           <SelectContent className="bg-white border-slate-200 max-h-80">
-            {MANUFACTURERS.map(m => (
+            {[{label:"All manufacturers",value:"all"},...manufacturers.map(value=>({value,label:value}))].map(m => (
               <SelectItem key={m.value} value={m.value} className="text-slate-700 focus:bg-slate-50">
                 {m.label}
               </SelectItem>
@@ -1307,6 +1208,12 @@ export default function Products() {
         </div>
       </div>
 
+      <div className="flex items-center gap-3 flex-wrap text-xs">
+        <button aria-pressed={sourced} className={sourced?"bg-teal-800 text-white px-4 py-2 rounded-full":"border border-teal-200 text-teal-800 bg-teal-50 rounded-full px-4 py-2"} onClick={()=>setSourced(!sourced)}>{sourced?"✓ ":""}Manufacturer sources · {briefs.length}</button>
+        <select aria-label="Filter by product use" className="border rounded-lg bg-white py-2 px-3 max-w-full" value={usage} onChange={e=>setUsage(e.target.value)}><option value="">All uses</option>{[...new Set(products.map(usageOf))].sort().map(v=><option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}</select>
+        <button className="text-slate-600 underline" onClick={()=>{setUsage("");setSearchTerm("");setSelectedCategory("all");setSelectedSubType("all");setSelectedManufacturer("all");setSourced(false);navigate("/products",{replace:true})}}>Reset filters</button>
+        {unavailable&&<span role="alert">Archive unavailable. Showing sourced profiles only.</span>}
+      </div>
       {/* Products Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" data-testid="products-grid">
         {filteredProducts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map((product) => {
@@ -1333,6 +1240,7 @@ export default function Products() {
               {/* Image or Placeholder */}
               <div className="h-40 bg-slate-100 relative">
                 {(() => {
+                  if(product.editorial)return <ProductMark item={product}/>;
                   const imgSrc = resolveImgSrc(product.id, product.image_url, product.name);
                   return imgSrc ? (
                     <img
@@ -1351,7 +1259,7 @@ export default function Products() {
                   );
                 })()}
                 <span className={`absolute top-2 right-2 text-xs font-medium px-2 py-0.5 rounded-full border ${getStatusStyle(product.status)}`}>
-                  {product.status.toUpperCase()}
+                  {product.editorial?"PRODUCT BRIEF":product.status.toUpperCase()}
                 </span>
                 {FLAGSHIP_PRODUCTS[product.name] && !compareMode && (
                   <span className="absolute bottom-2 left-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-800 text-white">
@@ -1370,7 +1278,7 @@ export default function Products() {
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div>
-                    <h3 className="text-slate-900 font-medium text-sm">{product.name}</h3>
+                    <h3 className="text-slate-900 font-semibold text-base"><button className="text-left" onClick={e=>{e.stopPropagation();if(compareMode)toggleProductForCompare(product);else setSelectedProduct(product)}}>{product.name}</button></h3>
                     <button
                       onClick={(e) => goToCompanyProfile(e, product.manufacturer)}
                       className="flex items-center gap-1.5 mt-1.5 group text-left bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 rounded-lg px-2 py-1 transition-all"
@@ -1391,12 +1299,14 @@ export default function Products() {
                   </div>
                 </div>
                 
+                {product.summary&&<p className="text-sm leading-5 text-slate-600 mt-3">{product.summary}</p>}
+                {product.source_url&&<a href={product.source_url} onClick={e=>e.stopPropagation()} target="_blank" rel="noopener noreferrer" className="inline-block text-xs mt-2 text-teal-700">Manufacturer ↗</a>}
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full border capitalize ${getCategoryColor(product.category)}`}>
                     {product.category}
                   </span>
                   <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full capitalize">
-                    {product.product_type.replace('_', ' ')}
+                    {product.role||product.product_type.replace(/_/g, ' ')}
                   </span>
                 </div>
               </CardContent>
@@ -1539,6 +1449,7 @@ export default function Products() {
                   </tr>
                 </thead>
                 <tbody>
+                  <tr className="border-b bg-teal-50"><th className="p-4 text-left text-xs">What it does</th>{selectedForCompare.map(p=><td className="p-4 text-sm align-top" key={p.id}>{p.summary||p.product_type.replace(/_/g," ")}{p.source_url&&<a className="block text-xs mt-2 text-teal-800" href={p.source_url} target="_blank" rel="noopener noreferrer">Manufacturer ↗</a>}</td>)}</tr>
                   {/* Category */}
                   <tr className="border-b border-slate-100 hover:bg-slate-50/50">
                     <td className="p-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Category</td>
@@ -1579,7 +1490,7 @@ export default function Products() {
                       {selectedForCompare.map(product => (
                         <td key={product.id} className="p-4 text-center">
                           <span className="text-sm font-mono text-slate-900">
-                            {product.specifications[specKey] || '-'}
+                            {product.specifications[specKey] ?? '—'}
                           </span>
                         </td>
                       ))}
@@ -1612,7 +1523,7 @@ export default function Products() {
       {selectedProduct && createPortal(
         <div
           className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedProduct(null)}
+          onClick={dismiss}
         >
           <div
             className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden"
@@ -1622,7 +1533,7 @@ export default function Products() {
           >
             {/* Close button */}
             <button
-              onClick={() => setSelectedProduct(null)}
+              onClick={dismiss}
               className="absolute top-3 right-3 z-20 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors shadow-sm"
             >
               <X className="w-4 h-4" />
@@ -1631,6 +1542,7 @@ export default function Products() {
             {/* Header Image – fixed height, never collapses */}
             <div className="h-52 bg-slate-100 flex-shrink-0 relative">
               {(() => {
+                if(selectedProduct.editorial)return <ProductMark item={selectedProduct}/>;
                 const modalImgSrc = resolveImgSrc(selectedProduct.id, selectedProduct.image_url, selectedProduct.name);
                 if (modalImgSrc) {
                   return (
@@ -1654,7 +1566,7 @@ export default function Products() {
               })()}
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
               <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full border ${getStatusStyle(selectedProduct.status)}`}>
-                {selectedProduct.status.toUpperCase()}
+                {selectedProduct.editorial?"PRODUCT BRIEF":selectedProduct.status.toUpperCase()}
               </span>
             </div>
 
@@ -1739,9 +1651,10 @@ export default function Products() {
                 </div>
               )}
 
+              {selectedProduct.summary&&<div className="rounded-lg bg-teal-50 p-4 text-sm leading-6 text-slate-800"><b className="block text-teal-800">{selectedProduct.role}</b>{selectedProduct.summary}</div>}
               {/* Specs */}
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Technical Specifications</p>
+              {Object.keys(selectedProduct.specifications).length>0&&<div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Archive specifications · indicative</p>
                 <div className="grid grid-cols-2 gap-2">
                   {Object.entries(selectedProduct.specifications).map(([key, value]) => (
                     <div key={key} className="bg-slate-50 border border-slate-100 hover:border-blue-200 hover:bg-blue-50/30 px-3 py-2.5 rounded-lg transition-colors">
@@ -1750,10 +1663,10 @@ export default function Products() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </div>}
 
               {/* Materials */}
-              <div>
+              {selectedProduct.materials.length>0&&<div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Materials & Composites</p>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedProduct.materials.map((material, idx) => (
@@ -1762,7 +1675,7 @@ export default function Products() {
                     </span>
                   ))}
                 </div>
-              </div>
+              </div>}
 
               {/* Sources & references */}
               <div>
@@ -1777,10 +1690,7 @@ export default function Products() {
                   {selectedProduct.source_url ? "Primary source" : "Reference article (Wikipedia)"}
                 </a>
                 <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                  Specifications are indicative and compiled from open sources (manufacturer
-                  data, Jane's, Wikipedia). Photos are illustrative — for a few systems (notably
-                  software / AI products and not-yet-fielded programmes) the image shown is a
-                  visually representative equivalent, not the exact item.
+                  Manufacturer links document the product’s purpose. Archive specifications and status may be outdated. Images are illustrative.
                 </p>
               </div>
             </div>
