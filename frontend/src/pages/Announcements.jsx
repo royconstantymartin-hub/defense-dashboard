@@ -17,66 +17,34 @@ import { useAuth } from "@/App";
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const NEWS_CATEGORIES = [
-  { value: "all",      label: "All" },
-  { value: "INDUSTRY", label: "Industry" },
-  { value: "CONTRACT", label: "Contracts" },
-  { value: "CONFLICT", label: "Conflict" },
+// Conservative headline-based selection. Dates are publication dates.
+const rules = [
+ ["Contracts",/\b(?:awards?|awarded|wins?|won|secures?|secured|signs?|signed|lands?|landed|receives?)\b.{0,90}\b(?:contracts?|orders?|deals?|agreements?)\b|\b(?:orders|ordered|commande|commandent|commande ferme|remporte un contrat|signe un contrat|notifie un marché)\b/i],
+ ["Deliveries",/\b(?:delivers?|delivered|deliveries|takes? delivery|receives? (?:its |the )?first|enters? service|entered service|inducts?|commissioned|commissions|livre|livraison|reçoit|mise en service)\b/i],
+ ["Testing",/\b(?:first flight|maiden flight|flight tests?|test[- ]fires?|test[- ]fired|successfully tested|completes? .{0,35}trials|passes? .{0,30}tests?|premier vol|essais? en vol|tir d'essai)\b/i],
+ ["Industry",/\b(?:unveils?|unveiled|opens? .{0,42}(?:facility|factory|plant)|starts? production|begins? production|rolls out|dévoile|inaugure|lance la production)\b/i],
+ ["Deals",/\b(?:acquires?|acquired|completes? .{0,40}acquisition|merges with|raises? [$€£]|takes? a stake|rachète|lève \d|prend une participation)\b/i]
 ];
+const NEWS_CATEGORIES=[{value:"all",label:"All"},...rules.map(([label])=>({value:label,label}))];
+function milestones(items){
+ const seen=new Set();
+ return [...items].sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)).flatMap(a=>{
+   const title=a.title?.trim();
+   if(!title||!a.url||/\?|\b(?:may|might|could|plans to|expected to|set to|rumou?rs?|opinion|analysis|pourrait|envisage|prévoit)\b/i.test(title))return [];
+   const hit=rules.find(([,pattern])=>pattern.test(title));
+   const key=title.toLowerCase().replace(/[^\p{L}\d]/gu,"");
+   if(!hit||seen.has(key)||seen.has(a.url))return [];
+   seen.add(key);seen.add(a.url);
+   return [{...a,category:hit[0]}];
+ });
+}
 
 const ARTICLES_PER_PAGE = 12;
 
-const CATEGORY_STOCK_PHOTOS = {
-  TECHNOLOGY: [
-    "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1759610545704-9bbee32cb17c?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1712747153465-2637c38cc28e?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1612529784443-40a86b856d14?auto=format&fit=crop&w=800&q=80",
-  ],
-  CONTRACT: [
-    "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
-  ],
-  CONFLICT: [
-    "https://images.unsplash.com/photo-1668724982255-1a3e0c72b814?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1578241030078-01b38ededda4?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1708342421457-9c59f4843fe1?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1759610545704-9bbee32cb17c?auto=format&fit=crop&w=800&q=80",
-  ],
-  POLICY: [
-    "https://images.unsplash.com/photo-1742252306330-453455bd7526?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1755975856018-93951b519ed7?auto=format&fit=crop&w=800&q=80",
-  ],
-  GEOPOLITICS: [
-    "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1650526087824-163941841b52?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1531266752426-aad472b7bbf4?auto=format&fit=crop&w=800&q=80",
-  ],
-  "M&A": [
-    "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=800&q=80",
-  ],
-  INDUSTRY: [
-    "https://images.unsplash.com/photo-1720036236855-9a1a2e4d3f26?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1720036236697-018370867320?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1708342421457-9c59f4843fe1?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1759610545704-9bbee32cb17c?auto=format&fit=crop&w=800&q=80",
-  ],
-  EARNINGS: [
-    "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
-  ],
-};
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-
 function getCategoryStyle(category) {
   switch (category) {
-    case "CONTRACT": return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "CONFLICT": return "bg-red-50     text-red-700     border-red-200";
+    case "Contracts": return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    case "Testing": return "bg-red-50     text-red-700     border-red-200";
     default:         return "bg-slate-100  text-slate-600   border-slate-200"; // INDUSTRY
   }
 }
@@ -108,14 +76,6 @@ function relativeTime(dateStr) {
   } catch { return ""; }
 }
 
-function getFallbackImage(article) {
-  const pool = CATEGORY_STOCK_PHOTOS[article.category] || CATEGORY_STOCK_PHOTOS.TECHNOLOGY;
-  const idx  = Math.abs((article.title?.charCodeAt(0) || 65) + (article.title?.length || 0)) % pool.length;
-  return pool[idx];
-}
-
-// ── ArticleCard ────────────────────────────────────────────────────────────────
-
 function ArticleCard({ article, isBookmarked, onBookmark }) {
   const [imgError,   setImgError]   = useState(false);
   const [localImage, setLocalImage] = useState(null);
@@ -129,7 +89,7 @@ function ArticleCard({ article, isBookmarked, onBookmark }) {
     }
   }, [article.url, article.image, localImage]);
 
-  const displayImage = (!imgError && (article.image || localImage)) || getFallbackImage(article);
+  const displayImage = (!imgError && (article.image || localImage));
   const isNew        = differenceInHours(new Date(), new Date(article.publishedAt)) < 4;
 
   return (
@@ -143,13 +103,13 @@ function ArticleCard({ article, isBookmarked, onBookmark }) {
         className="block relative overflow-hidden bg-slate-100"
         style={{ aspectRatio: "16/9" }}
       >
-        <img
+        {displayImage?<img
           src={displayImage}
           alt={article.title}
           loading="lazy"
           onError={() => setImgError(true)}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        />
+        />:<div className="h-full grid place-items-center bg-slate-900 text-teal-100 text-lg">{article.category}</div>}
 
         {/* NEW badge */}
         {isNew && (
@@ -312,7 +272,7 @@ export default function Announcements() {
     setLoading(true);
     try {
       const resp = await axios.get(`${API}/news`, { params: { limit: 300, hours: 168 } });
-      setArticles(resp.data);
+      setArticles(milestones(resp.data));
     } catch (err) {
       console.error("Error fetching news:", err);
     } finally {
@@ -370,7 +330,7 @@ export default function Announcements() {
       const matchSearch = !term
         || a.title.toLowerCase().includes(term)
         || (a.summary && a.summary.toLowerCase().includes(term))
-        || a.source.toLowerCase().includes(term)
+        || (a.source||"").toLowerCase().includes(term)
         || (a.company && a.company.toLowerCase().includes(term));
       return matchCat && matchSearch;
     })
@@ -406,11 +366,12 @@ export default function Announcements() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-bold text-slate-900 tracking-tight">Market &amp; programme events</h1>
+          <h1 className="font-heading text-3xl font-bold text-slate-900 tracking-tight">Programme milestones &amp; deals</h1>
+          <p className="text-sm text-slate-600 mt-1">Selected by headline from the last 7 days. Dates show publication. <a className="underline" href="/home">See general news →</a></p>
           <p className="text-slate-500 text-sm mt-1">
             {articles.length > 0
-              ? `${filtered.length} article${filtered.length !== 1 ? "s" : ""}${filtered.length < articles.length ? ` of ${articles.length}` : ""} · page ${currentPage} of ${totalPages}`
-              : "Defense intelligence from specialty & mainstream media"}
+              ? `${filtered.length} event${filtered.length !== 1 ? "s" : ""}${filtered.length < articles.length ? ` of ${articles.length}` : ""} · page ${currentPage} of ${totalPages}`
+              : "Reported events from the past week"}
           </p>
         </div>
 
@@ -470,8 +431,8 @@ export default function Announcements() {
           <Rss className="w-10 h-10 mb-3 text-slate-300" />
           <p className="font-medium">
             {articles.length === 0
-              ? "No articles yet — trigger a refresh above"
-              : "No articles match your search"}
+              ? "No matching events reported in the past week"
+              : "No events match your search"}
           </p>
           <p className="text-sm mt-1 text-slate-400">The scraper runs automatically four times daily.</p>
         </div>
