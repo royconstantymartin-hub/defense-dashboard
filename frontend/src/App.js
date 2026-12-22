@@ -9,7 +9,6 @@ import { Toaster } from "@/components/ui/sonner";
 import Layout from "@/components/Layout";
 import Desk from "@/pages/Desk";
 import Home from "@/pages/Home";
-import Announcements from "@/pages/Announcements";
 import MAActivity from "@/pages/MAActivity";
 import MarketData from "@/pages/MarketData";
 import Expenditures from "@/pages/Expenditures";
@@ -126,7 +125,7 @@ function App() {
             <Route path="markets" element={<Desk market />} />
             <Route path="explore" element={<MarketData />} />
             <Route path="home" element={<Home />} />
-            <Route path="announcements" element={<Announcements />} />
+            <Route path="announcements" element={<Navigate to="/home" replace />} />
             <Route path="ma-activity" element={<MAActivity />} />
             <Route path="expenditures" element={<Expenditures />} />
             <Route path="products" element={<Products />} />
