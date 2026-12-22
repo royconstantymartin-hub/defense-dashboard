@@ -21,7 +21,7 @@ import { FLAGSHIP_PRODUCTS } from "@/data/flagship-products/index.js";
 import { getLogoUrls } from "@/lib/companyLogos";
 
 
-const usageOf=p=>(p.role||p.product_type).replace(/_/g," ").trim().toLowerCase();
+const usageOf=p=>(p.role||p.product_type||"").replace(/_/g," ").trim().toLowerCase();
 const CATEGORIES = [
   { value: "all", label: "All Categories", icon: Package },
   { value: "aircraft", label: "Aircraft", icon: Plane },
@@ -587,6 +587,7 @@ export default function Products() {
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [order,sortBy]=useState("featured"),[layout,display]=useState("cards");
   const [usage,setUsage]=useState("");
   const [sourced,setSourced]=useState(false);
   const [unavailable,setUnavailable]=useState(false);
@@ -668,9 +669,10 @@ const goToCompanyProfile = (e, manufacturer) => {
     }
 
     if(searchTerm)filtered=filtered.filter(p=>matchQuery(p,searchTerm));
+    if(order!=="featured")filtered=[...filtered].sort((a,b)=>(order==="maker"?String(a.manufacturer).localeCompare(String(b.manufacturer)):order==="name"?0:Number(!!b.summary)-Number(!!a.summary))||a.name.localeCompare(b.name));
     setFilteredProducts(filtered);
     setCurrentPage(1);
-  }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products,sourced,illustrated,usage]);
+  }, [searchTerm, selectedCategory, selectedSubType, selectedManufacturer, products,sourced,illustrated,usage,order]);
 
   const getCategoryIcon = (category) => {
     const cat = CATEGORIES.find(c => c.value === category);
@@ -822,7 +824,7 @@ const goToCompanyProfile = (e, manufacturer) => {
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                {c.label}
+                {c.label} <span className="opacity-70">{c.value==="all"?products.length:products.filter(p=>p.category===c.value).length}</span>
               </button>
             );
           })}
@@ -901,10 +903,15 @@ const goToCompanyProfile = (e, manufacturer) => {
         <button aria-pressed={illustrated===true} className={illustrated===true?"bg-slate-900 text-white px-4 py-2 rounded-full":"border border-slate-300 rounded-full px-4 py-2"} onClick={()=>setIllustrated(illustrated!==true)}>{illustrated===true?"✓ ":""}With images · {products.filter(p=>photos[p.name]).length}</button>
         <button aria-pressed={sourced} className={sourced?"bg-teal-800 text-white px-4 py-2 rounded-full":"border border-teal-200 text-teal-800 bg-teal-50 rounded-full px-4 py-2"} onClick={()=>setSourced(!sourced)}>{sourced?"✓ ":""}Sourced briefs · {briefs.length}</button>
         <select aria-label="Filter by product use" className="border rounded-lg bg-white py-2 px-3 max-w-full" value={usage} onChange={e=>setUsage(e.target.value)}><option value="">All uses</option>{[...new Set(products.map(usageOf))].sort().map(v=><option key={v} value={v}>{v.charAt(0).toUpperCase()+v.slice(1)}</option>)}</select>
-        <button className="text-slate-600 underline" onClick={()=>{setIllustrated(false);setUsage("");setSearchTerm("");setSelectedCategory("all");setSelectedSubType("all");setSelectedManufacturer("all");setSourced(false);navigate("/products",{replace:true})}}>Reset filters</button>
+        <button className="text-slate-600 underline" onClick={()=>{sortBy("featured");setIllustrated(false);setUsage("");setSearchTerm("");setSelectedCategory("all");setSelectedSubType("all");setSelectedManufacturer("all");setSourced(false);navigate("/products",{replace:true})}}>Reset filters</button>
         {unavailable&&<span role="alert">Archive unavailable. Showing sourced profiles only.</span>}
       </div>
-      {/* Products Grid */}
+      <div className="flex items-center justify-between gap-2 flex-wrap text-sm">
+      <div className="flex gap-2">{["cards","list"].map(m=><button key={m} className={"rounded-lg border px-3 py-2 capitalize "+(layout===m?"bg-slate-900 text-white":"bg-white")} aria-pressed={layout===m} onClick={()=>display(m)}>{m}</button>)}<span className="self-center text-xs text-slate-500">{filteredProducts.length} systems</span></div>
+      <select aria-label="Sort systems" className="border bg-white rounded-lg p-2" value={order} onChange={e=>sortBy(e.target.value)}><option value="featured">Flagships first</option><option value="name">Name A–Z</option><option value="maker">Manufacturer</option><option value="brief">Sourced briefs first</option></select></div>
+      {layout==="list"?<div className="divide-y border rounded-xl bg-white overflow-hidden">{filteredProducts.slice((currentPage-1)*ITEMS_PER_PAGE,currentPage*ITEMS_PER_PAGE).map(p=><button key={p.id} onClick={()=>compareMode?toggleProductForCompare(p):setSelectedProduct(p)} className={"w-full text-left flex gap-4 items-center p-3 hover:bg-slate-50 "+(compareMode&&selectedForCompare.some(x=>x.id===p.id)?"bg-teal-50":"")}>
+      <div className="w-24 h-16 shrink-0 relative overflow-hidden rounded bg-slate-100"><EquipmentVisual item={p} compact/></div>
+      <div className="flex-1 grid sm:grid-cols-3 gap-1 text-sm items-center"><b>{p.name}</b><span>{p.manufacturer}</span><span className="text-xs text-teal-800 capitalize">{usageOf(p)}</span></div></button>)}</div>:<>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" data-testid="products-grid">
         {filteredProducts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map((product) => {
           const Icon = getCategoryIcon(product.category);
@@ -994,6 +1001,7 @@ const goToCompanyProfile = (e, manufacturer) => {
         </div>
       )}
 
+      </>}
       {/* Pagination */}
       {filteredProducts.length > ITEMS_PER_PAGE && (() => {
         const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
