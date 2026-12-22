@@ -791,7 +791,7 @@ const CONFIDENCE_STYLE = {
   low:    { dot: "bg-slate-400",   text: "text-slate-500",   label: "Low" },
 };
 function ConfidenceBadge({ activity }) {
-  if (activity?.verification_status === "legacy_unverified") return <span title="No dated review on file" className="text-xs text-amber-800">Review undated</span>;
+  if (activity?.verification_status === "legacy_unverified") return <span title="Review date unavailable on file" className="text-xs text-amber-800">Review undated</span>;
   const level = activity?.confidence || (activity?.verification_status === "human_verified" ? "high" : null);
   if (!level || !CONFIDENCE_STYLE[level]) return null;
   const cfg = CONFIDENCE_STYLE[level];
@@ -3204,7 +3204,7 @@ function DealDetailDrawer({ deal, onClose, onOpenProfile }) {
             <div>
                 <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-400 mb-1.5">Evidence</p>
               <TooltipProvider>
-                {datedReview(deal) ? <span>Reviewed {bookDate(deal.last_verified_at)}</span> : <span>No dated review</span>}
+                {datedReview(deal) ? <span>Reviewed {bookDate(deal.last_verified_at)}</span> : <span>Review date unavailable</span>}
               </TooltipProvider>
             </div>
 
@@ -3447,7 +3447,7 @@ function BookEntry({a,open}){
   {a.description&&<p className="db-copy">{a.description}</p>}
   <div className="db-line db-bottom">
    <div className="db-tags">{/^https?:\/\//i.test(a.source_url)&&<a target="_blank" rel="noreferrer" href={a.source_url}>{srcHost(a.source_url)} <ExternalLink size={12}/></a>}
-    <span>{datedReview(a)?"Reviewed "+bookDate(a.last_verified_at):"No dated review"}</span></div>
+    <span>{datedReview(a)?"Reviewed "+bookDate(a.last_verified_at):"Review date unavailable"}</span></div>
    <button className="db-link" onClick={()=>open(a)}>Details <ChevronRight size={14}/></button>
   </div>
  </article>
@@ -3459,7 +3459,7 @@ function BookStats({rows}){
  const series=Array.from({length:6},(_,i)=>{const q=last-5+i;return {label:"Q"+(1+q%4)+" ’"+String(Math.floor(q/4)).slice(-2),n:rows.filter(a=>quarter(a)===q).length}});
  const high=Math.max(...series.map(q=>q.n),1);
  return <section className="db-stats">
-  {[[rows.length,"Transactions"],[rows.filter(knownAmount).length,"USD values"],[rows.filter(datedReview).length,"Dated reviews"]].map(([n,label])=><div key={label} className="db-stat"><strong>{n}</strong><small>{label}</small></div>)}
+  {[[rows.length,"Transactions"],[Math.round(100*rows.filter(knownAmount).length/rows.length)+"%","With a USD amount"],[series[5].n, "Announced · "+series[5].label]].map(([n,label])=><div key={label} className="db-stat"><strong>{n}</strong><small>{label}</small></div>)}
   <div className="db-trend" aria-label="Announcements per quarter through latest result">{series.map(q=><div key={q.label}><b>{q.n}</b><i style={{height:Math.round(34*q.n/high)}}/>{q.label}</div>)}</div>
  </section>
 }
@@ -3704,7 +3704,7 @@ export default function MAActivity() {
     {select("Sector",selectedSector,setSelectedSector,options("All sectors",sectors,sectorName))}
     {select("Minimum value",minValue,v=>setMinValue(Number(v)),MIN_VALUE_OPTIONS.map(o=>o.value?o:{value:0,label:"Any value"}))}
     {select("Buyer type",dealSource,setDealSource,[{value:"all",label:"Any buyer"},{value:"fund",label:"Funds"},{value:"defense",label:"Other buyers"}])}
-    <button className="db-btn" aria-pressed={reviewed} onClick={()=>setReviewed(!reviewed)}>Dated reviews only</button>
+    <button className="db-btn" aria-pressed={reviewed} onClick={()=>setReviewed(!reviewed)}>With a recorded review</button>
    </div>}
    <div className="db-line">
     <strong>{filterId} · {rows.length}</strong>
@@ -3713,7 +3713,7 @@ export default function MAActivity() {
      {["investments","jv"].includes(dealTypeTab)&&<button className="db-btn" aria-pressed={annex} onClick={()=>setAnnex(!annex)}>{dealTypeTab==="jv"?"Programme directory":"By company"}</button>}
     </div>
    </div>
-   <p className="db-note mt-2">Selective coverage · USD sorting and thresholds · Other terms shown as reported · A source link alone does not confirm a transaction.</p>
+   <p className="db-note mt-2">Quarterly bars count announcements in this selection. The latest quarter may be incomplete. USD sorting and thresholds · Other terms shown as reported · A source link alone does not confirm a transaction.</p>
    {annex&&dealTypeTab==="jv"?<><p className="db-note">Separate programme directory including reference entries outside the filtered totals.</p><JVProgramsView activities={rows}/></>:
     !rows.length?<div className="db-entry mt-4">{histLoading?"Loading history…":<>No deals in this selection. <button className="db-link" onClick={()=>{reset();setDealTypeTab("all")}}>Show all deals</button></>}</div>:
     annex?<InvestmentConsolidatedView deals={rows} onOpenProfile={setProfileName} onSelectDeal={setSelectedDeal}/>:
