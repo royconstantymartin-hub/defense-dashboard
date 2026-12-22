@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react";
 import {getLogoUrls} from "@/lib/companyLogos";
 import {API} from "@/App";
-const sources={"0":"https://www.dassault-aviation.com/en/group/press/press-kits/entry-into-force-of-the-final-tranche-of-18-rafale-for-indonesia/","2":"https://www.naval-group.com/sites/default/files/2025-07/20250723_PR_Entry%20into%20force%20of%20the%20Scorp%C3%A8ne%C2%AE%20Evolved%20submarines%20contract%20for%20Indonesia.pdf#page=1","4":"https://careers.au.baesystems.com/campaign/hunterfrigates","5":"https://www.baesystems.com/en-uk/article/industry-partners-launch-joint-venture-company-edgewing-to-deliver-next-generation-combat-aircraft","7":"https://www.mindef.gov.sg/news-and-events/latest-releases/19dec26-nr/","9":"https://www.lockheedmartin.com/f35/news-and-features/Rheinmetall-Completes-the-First-F-35-Centre-Fuselage-Section.html","10":"https://www.dassault-aviation.com/wp-content/blogs.dir/1/files/2026/04/RA_2025_VF_BD.pdf#page=20","11":"https://www.baesystems.com/en/article/bae-systems-awarded-4-2bn-contract-to-build-five-more-type-26-frigates-in-glasgow","12":"https://www.airbus.com/en/newsroom/press-releases/2022-06-spain-orders-20-eurofighter-jets-under-landmark-contract-to","13":"https://www.gami.gov.sa/en/achievements/localizing-sector","14":"https://www.dassault-aviation.com/wp-content/blogs.dir/1/files/2021/12/CP_Dassault-Rafale_Emirats-Arabes-Unis.pdf#page=1","17":"https://www.kemhan.go.id/pothan/wp-content/uploads/2016/12/PP-Nomor-76-Tahun-2014-ttg-Imbal-Dagang.pdf#page=2","18":"https://www.pib.gov.in/PressReleasePage.aspx?PRID=2227775&lang=1&reg=3","19":"https://www.gov.uk/government/news/qatari-jet-export-deal-swings-into-action","20":"https://www.gov.pl/web/obrona-narodowa/harpia-f-35-dla-polski","21":"https://www.koreaaero.com/EN/data_file/2025_KAI_Sustainability_Report_ENG.pdf#page=7","23":"https://www.thalesgroup.com/en/print/pdf/node/8236#page=1","24":"https://www.airbus.com/en/careers/life-at-airbus/airbus-faces/meet-hasbi","25":"https://www.leonardo.com/documents/15646808/16754794/LDOPressNote_AW109Trekker_Indonesia_10_03_2021_ENG.pdf?t=1615392288285#page=1","26":"https://www.naval-group.com/sites/default/files/2025-01/20250115_PR_Commissioning%20of%20INS%20Vaghsheer.pdf#page=1"};
+const sources={30:"https://www.defense.gouv.fr/sites/default/files/ministere-armees/Communiqu%C3%A9_Le%20minist%C3%A8re%20des%20Arm%C3%A9es%20totalise%204%20milliards%20d%E2%80%99euros%20de%20nouvelles%20commandes.pdf#page=1",31:"https://www.defense.gouv.fr/dga/actualites/bilan-dactivites-2025-dga-est-ligne",32:"https://www.defense.gouv.fr/sites/default/files/dga/Calepin%20des%20entreprises%20international%202026%20VF.pdf#page=145","0":"https://www.dassault-aviation.com/en/group/press/press-kits/entry-into-force-of-the-final-tranche-of-18-rafale-for-indonesia/","2":"https://www.naval-group.com/sites/default/files/2025-07/20250723_PR_Entry%20into%20force%20of%20the%20Scorp%C3%A8ne%C2%AE%20Evolved%20submarines%20contract%20for%20Indonesia.pdf#page=1","4":"https://careers.au.baesystems.com/campaign/hunterfrigates","5":"https://www.baesystems.com/en-uk/article/industry-partners-launch-joint-venture-company-edgewing-to-deliver-next-generation-combat-aircraft","7":"https://www.mindef.gov.sg/news-and-events/latest-releases/19dec26-nr/","9":"https://www.lockheedmartin.com/f35/news-and-features/Rheinmetall-Completes-the-First-F-35-Centre-Fuselage-Section.html","10":"https://www.dassault-aviation.com/wp-content/blogs.dir/1/files/2026/04/RA_2025_VF_BD.pdf#page=20","11":"https://www.baesystems.com/en/article/bae-systems-awarded-4-2bn-contract-to-build-five-more-type-26-frigates-in-glasgow","12":"https://www.airbus.com/en/newsroom/press-releases/2022-06-spain-orders-20-eurofighter-jets-under-landmark-contract-to","13":"https://www.gami.gov.sa/en/achievements/localizing-sector","14":"https://www.dassault-aviation.com/wp-content/blogs.dir/1/files/2021/12/CP_Dassault-Rafale_Emirats-Arabes-Unis.pdf#page=1","17":"https://www.kemhan.go.id/pothan/wp-content/uploads/2016/12/PP-Nomor-76-Tahun-2014-ttg-Imbal-Dagang.pdf#page=2","18":"https://www.pib.gov.in/PressReleasePage.aspx?PRID=2227775&lang=1&reg=3","19":"https://www.gov.uk/government/news/qatari-jet-export-deal-swings-into-action","20":"https://www.gov.pl/web/obrona-narodowa/harpia-f-35-dla-polski","21":"https://www.koreaaero.com/EN/data_file/2025_KAI_Sustainability_Report_ENG.pdf#page=7","23":"https://www.thalesgroup.com/en/print/pdf/node/8236#page=1","24":"https://www.airbus.com/en/careers/life-at-airbus/airbus-faces/meet-hasbi","25":"https://www.leonardo.com/documents/15646808/16754794/LDOPressNote_AW109Trekker_Indonesia_10_03_2021_ENG.pdf?t=1615392288285#page=1","26":"https://www.naval-group.com/sites/default/files/2025-01/20250115_PR_Commissioning%20of%20INS%20Vaghsheer.pdf#page=1"};
 export const briefs={
  "ID": [
   "Indonesia",
@@ -161,24 +161,7 @@ export const briefs={
    ]
   ]
  ],
- "FR": [
-  "France",
-  "Fifth Rafale production tranche",
-  "France ordered 42 Rafale aircraft in 2023 under tranche five, according to Dassault’s 2025 report.",
-  "Look for industrial capacity needs across qualified suppliers. Check whether changes would trigger component requalification.",
-  [
-   "Dassault Aviation"
-  ],
-  [
-   "Rafale F4"
-  ],
-  [
-   [
-    "Dassault FY2025",
-    10
-   ]
-  ]
- ],
+ "FR": ["France","France’s defence industry beyond Rafale","The DGA committed nearly €38bn in orders in 2025. France separately recorded about €20bn in export orders. The domestic portfolio spans Thales communications, Dassault aircraft, KNDS vehicles and artillery, and Naval Group submarines. MBDA and Thales also participate in Eurosam through a multinational programme.","Track contract scope by industrial partner. A communications award can support the Rafale programme without being an aircraft purchase. Compare the work packages before aggregating order values.",["Thales","Dassault Aviation","KNDS","Naval Group","MBDA"],["Rafale F4","RBE2-AA AESA","VBMR Griffon","CAESAR","FREMM Frigate","ASTER 30 SAMP/T"],[["DGA FY2025",31],["MoD H1 2025",30],["DGA industry directory",32]]],
  "PL": [
   "Poland",
   "F-35 fleet introduction",
@@ -312,10 +295,13 @@ function Trend({code}){
   fetch(API+"/spending-series/"+code,{signal:abort.signal}).then(r=>r.ok?r.json():[]).then(a=>{if(live)setRows(Array.isArray(a)?a:[])}).catch(()=>{if(live)setRows([])});
   return ()=>{live=false;abort.abort()};
  },[code]);
+ const latest=rows?.[rows.length-1],prev=rows?.[rows.length-2],first=rows?.[0];
+ const change=ref=>ref?.usd&&latest?.usd?((latest.usd/ref.usd-1)*100).toFixed(1)+"%":"—";
  const peak=Math.max(1,...(rows||[]).map(r=>r.usd||0));
  return <div className="rounded-xl bg-slate-50 p-4 min-w-0">
  <h4 className="font-semibold text-slate-800">Military spending</h4>
  <div className="text-xs text-slate-500">Current US$ billion · latest available decade</div>
+ {latest&&<div className="grid grid-cols-3 text-xs gap-2 mt-4 text-slate-500">{[[latest.year,"$"+(latest.usd/1e9).toFixed(1)+"bn"],["Year on year",change(prev)],["Since "+first.year,change(first)]].map(([label,v])=><div key={label}>{label}<b className="block text-slate-900 text-base font-mono">{v}</b></div>)}</div>}
  {!rows?<p className="py-8">Loading history…</p>:!rows.length?<p className="py-8 text-sm">Annual series unavailable for this market.</p>:
  <div className="flex items-end gap-1 mt-6 overflow-x-auto pb-2">{rows.map(r=><div key={r.year} className="flex-1 min-w-[31px] text-center text-[10px] font-mono" title={r.year+" · "+(r.usd?"$"+r.usd.toLocaleString("en-US"):"Unavailable")}>
  {r.usd?(r.usd/1e9).toFixed(1):"—"}<div className="rounded-t bg-teal-700 mt-1 mb-2" style={{height:(r.usd?Math.max(2,r.usd/peak*99):0)+"px"}}/>{r.year}</div>)}</div>}
@@ -338,9 +324,12 @@ export function CountryBrief({code}){
  <p className="mt-3 text-sm leading-6">{body}</p>
  <div className="border-l-2 border-teal-600 pl-4 mt-4 text-sm leading-6"><strong>Commercial assessment</strong><p>{idea}</p></div></div>
  <Trend key={code} code={code}/></div>
+ {code==="FR"&&<section className="border rounded-lg p-4"><h3 className="font-semibold">Selected orders by prime contractor · H1 2025</h3>
+ <p className="text-xs text-slate-500 mt-1 mb-4">Four examples from the ministry’s €4bn announcement. Amounts cover this release only.</p>
+ {[[ "Thales",725,"SYRACUSE and CONTACT"],["Dassault Aviation",318,"Rafale and future aircraft"],["KNDS",300,"SCORPION and CAESAR"],["Naval Group",168,"Barracuda and SNLE 3G"]].map(([n,v,p])=><div key={n} className="grid sm:grid-cols-[145px_1fr_75px_190px] grid-cols-[1fr_75px] items-center gap-x-3 mb-3 text-xs"><b>{n}</b><div className="bg-slate-100 h-2 rounded-full col-span-2 sm:col-span-1 order-last sm:order-none"><div className="h-full rounded-full bg-teal-700" style={{width:100*v/725+"%"}}/></div><b className="text-right font-mono">€{v}m</b><span className="text-slate-500 col-span-2 sm:col-span-1">{p}</span></div>)}</section>}
  {!!firms.length&&<div className="flex items-center flex-wrap gap-2 text-xs font-medium">{firms.map(n=><Firm key={n} name={n}/>)}</div>}
  {!!items.length&&<div className="flex flex-wrap gap-3 text-sm text-teal-800"><b>Related systems</b>{items.map(n=><a key={n} href={"/products?item="+encodeURIComponent(n)} className="underline">{n}</a>)}</div>}
  {["GB","ID","ES","SE"].includes(code)&&<a className="block text-sm font-semibold text-teal-800" href={"/contracts?country="+encodeURIComponent(name)}>View contract tracker →</a>}
- <footer className="border-t pt-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>Reviewed 21 Dec 2026</span>{refs.map(([label,i])=><a key={i} href={sources[i]} target="_blank" rel="noreferrer" className="underline">{label} ↗</a>)}</footer>
+ <footer className="border-t pt-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>Reviewed 22 Dec 2026</span>{refs.map(([label,i])=><a key={i} href={sources[i]} target="_blank" rel="noreferrer" className="underline">{label} ↗</a>)}</footer>
  </article>
 }
