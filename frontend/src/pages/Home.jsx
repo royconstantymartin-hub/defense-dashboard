@@ -186,7 +186,7 @@ function ArticleCard({ article }) {
 // ── Shortcut tiles ───────────────────────────────────────────────────────────
 const SHORTCUTS = [
   { to: "/markets", icon: TrendingUp, label: "Market Activity", desc: "Closing prices & estimates" },
-  { to: "/announcements", icon: Activity, label: "Programme events", desc: "Contracts, deliveries and trials" },
+  { to: "/contracts", icon: Activity, label: "Contract tracker", desc: "Buyers, suppliers and awards" },
   { to: "/ma-activity", icon: Handshake, label: "M&A Activity", desc: "Mergers & acquisitions" },
   { to: "/private-players", icon: Lock, label: "Defense Players", desc: "Companies we track" },
   { to: "/expenditures", icon: Globe, label: "Countries", desc: "Defense budgets by country" },
@@ -199,6 +199,7 @@ export default function Home() {
   const [catalystsLoading, setCatalystsLoading] = useState(true);
   const [catalystWindow, setCatalystWindow] = useState("recent");
   const [liveData, setLiveData] = useState({});
+  const [shown,show]=useState(8);
   const [news, setNews] = useState([]);
   const [newsLoading, setNewsLoading] = useState(true);
 
@@ -212,7 +213,7 @@ export default function Home() {
   // 2) Latest intel — 8 most recent articles (with images).
   useEffect(() => {
     axios.get(`${API}/news?limit=30&hours=168&language=en`)
-      .then((res) => setNews((res.data || []).filter(a=>/^en(?:[-_]|$)/i.test(a.language||"")).slice(0, 8).map((a,i,list)=>list.findIndex(x=>x.image===a.image)===i?a:{...a,image:null})))
+      .then((res) => setNews((res.data || []).filter(a=>/^en(?:[-_]|$)/i.test(a.language||"")).filter((a,i,arr)=>a.title&&a.url&&arr.findIndex(x=>x.title?.trim().toLowerCase()===a.title.trim().toLowerCase())===i).map((a,i,list)=>list.findIndex(x=>x.image===a.image)===i?a:{...a,image:null})))
       .catch(() => setNews([]))
       .finally(() => setNewsLoading(false));
   }, []);
@@ -310,7 +311,7 @@ export default function Home() {
             <div className="flex flex-col items-center justify-center py-10 gap-3 text-slate-400">
               <Newspaper className="w-8 h-8 text-slate-200" />
               <p className="text-sm font-medium text-slate-400">No market-moving news linked to listed companies right now.</p>
-              <p className="text-xs text-slate-300">Seed fresh announcements via the Admin panel to populate this section.</p>
+              <p className="text-xs text-slate-300">Try a longer time window.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -390,9 +391,7 @@ export default function Home() {
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-heading text-lg font-bold text-slate-900">Latest news</h2>
-          <Link to="/announcements" className="text-xs text-blue-700 hover:text-blue-900 flex items-center gap-1 font-medium">
-            Programme events <ArrowRight className="w-3 h-3" />
-          </Link>
+          <Link to="/" className="text-xs text-teal-800">News wire →</Link>
         </div>
         {news.length === 0 ? (
           <div className="p-10 text-center text-slate-500 text-sm flex flex-col items-center gap-2 bg-white rounded-xl border border-slate-200">
@@ -401,11 +400,12 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {news.map((item, idx) => (
+            {news.slice(0,shown).map((item, idx) => (
               <ArticleCard key={item.url || idx} article={item} />
             ))}
           </div>
         )}
+        {news.length>shown&&<button className="block mx-auto my-6 rounded-lg border px-5 py-2 bg-white text-sm" onClick={()=>show(shown+8)}>More headlines</button>}
       </div>
     </div>
   );
