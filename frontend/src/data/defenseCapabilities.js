@@ -7,7 +7,7 @@ export const DEFENSE_CAPABILITIES = {
   SA: { fighters: 390, helicopters: 210, drones: 600, tanks: 1085, armored_vehicles: 4620, aircraft_carriers: 0, surface_combatants: 16, submarines: 0, air_defense: 90, missiles: 400, support_aircraft: 41 },
   GB: { fighters: 141, helicopters: 247, drones: 63, tanks: 213, armored_vehicles: 2492, aircraft_carriers: 2, surface_combatants: 14, submarines: 9, air_defense: 159, missiles: 1808, support_aircraft: 56 },
   DE: { fighters: 216, helicopters: 273, drones: 42, tanks: 313, armored_vehicles: 2363, aircraft_carriers: 0, surface_combatants: 16, submarines: 6, air_defense: 65, missiles: 680, support_aircraft: 53 },
-  FR: { fighters: 188, helicopters: 341, drones: 30, tanks: 222, armored_vehicles: 5760, aircraft_carriers: 1, surface_combatants: 22, submarines: 10, air_defense: 322, missiles: 602, support_aircraft: 100 },
+  FR: { fighters: 224, helicopters: 341, drones: null, tanks: 222, armored_vehicles: 5736, aircraft_carriers: 1, surface_combatants: 21, submarines: 8, air_defense: null, missiles: null, support_aircraft: 109 },
   JP: { fighters: 336, helicopters: 260, drones: 3, tanks: 410, armored_vehicles: 733, aircraft_carriers: 2, surface_combatants: 38, submarines: 22, air_defense: 52, missiles: 400, support_aircraft: 129 },
   KR: { fighters: 387, helicopters: 331, drones: 8, tanks: 1806, armored_vehicles: 2766, aircraft_carriers: 0, surface_combatants: 33, submarines: 21, air_defense: 126, missiles: 200, support_aircraft: 46 },
   AU: { fighters: 107, helicopters: 114, drones: 173, tanks: 46, armored_vehicles: 1511, aircraft_carriers: 0, surface_combatants: 11, submarines: 6, air_defense: 44, missiles: 308, support_aircraft: 57 },
@@ -646,14 +646,15 @@ export const CAPABILITY_DETAILS = {
       { model: "E-3F Sentry (AWACS)", count: 4, manufacturer: "Boeing", origin: "USA" },
       { model: "E-2C Hawkeye (carrier AEW)", count: 3, manufacturer: "Northrop Grumman", origin: "USA" },
       { model: "A330 MRTT Phénix (tanker)", count: 12, manufacturer: "Airbus" },
-      { model: "A400M Atlas (transport)", count: 22, manufacturer: "Airbus" },
-      { model: "C-130H/J Hercules", count: 14, manufacturer: "Lockheed Martin", origin: "USA" },
+      { model: "A400M Atlas (transport)", count: 24, manufacturer: "Airbus" },
+      { model: "C-130 / C-130J / KC-130J", count: 18, manufacturer: "Lockheed Martin", origin: "USA" },
       { model: "CN235 (tactical transport)", count: 27, manufacturer: "Airbus" },
-      { model: "Atlantique 2 (MPA)", count: 18, manufacturer: "Dassault-Breguet" },
+      { model: "Atlantique 2 (MPA)", count: 21, manufacturer: "Dassault-Breguet" },
     ],
     fighters: [
-      { model: "Dassault Rafale", count: 102, manufacturer: "Dassault Aviation" },
-      { model: "Dassault Mirage 2000", count: 86, manufacturer: "Dassault Aviation" },
+      { model: "Dassault Rafale", count: 105, manufacturer: "Dassault Aviation" },
+      { model: "Dassault Rafale M (Navy)", count: 41, manufacturer: "Dassault Aviation" },
+      { model: "Dassault Mirage 2000", count: 78, manufacturer: "Dassault Aviation" },
       { model: "Dassault Rafale F4 (on order)", count: 42, manufacturer: "Dassault Aviation", origin: "France", on_order: true },
       { model: "FCAS / Next-Gen Fighter", manufacturer: "Dassault / Airbus / Indra", origin: "Europe", is_dev: true },
     ],
@@ -666,7 +667,7 @@ export const CAPABILITY_DETAILS = {
       { model: "Aerospatiale SA 330 Puma", count: 24, manufacturer: "Aerospatiale" },
     ],
     drones: [
-      { model: "MQ-9 Reaper", manufacturer: "General Atomics", origin: "USA" },
+      { model: "MQ-9 Reaper", count: 10, manufacturer: "General Atomics", origin: "USA" },
       { model: "Safran Patroller", manufacturer: "Safran", origin: "France" },
       { model: "Thales Spy'Ranger", manufacturer: "Thales Group", origin: "France" },
       { model: "Survey Copter Aliaca", manufacturer: "Survey Copter (Airbus)", origin: "France" },
@@ -675,9 +676,7 @@ export const CAPABILITY_DETAILS = {
       { model: "Parrot ANAFI USA", manufacturer: "Parrot SA", origin: "France" },
       { model: "Black Hornet Nano", manufacturer: "Teledyne FLIR", origin: "Norway" },
       { model: "Delair UX11 / Colibri", manufacturer: "Delair", origin: "France", is_expendable: true },
-      { model: "CerbAir counter-UAV", manufacturer: "CerbAir", origin: "France" },
       { model: "KNDS Larinae loitering munition", manufacturer: "KNDS France", origin: "France", is_expendable: true, is_dev: true },
-      { model: "MBDA Akeron loitering munition", manufacturer: "MBDA", origin: "France", is_expendable: true, is_dev: true },
       { model: "Eurodrone (MALE RPAS)", manufacturer: "Airbus / Dassault / Leonardo", origin: "Europe", is_dev: true },
       { model: "Aarok MALE", manufacturer: "Turgis & Gaillard", origin: "France", is_dev: true },
       { model: "Dassault nEUROn UCAV", manufacturer: "Dassault Aviation", origin: "France", is_dev: true },
@@ -705,12 +704,13 @@ export const CAPABILITY_DETAILS = {
       { model: "AMX-56 Leclerc", count: 222, manufacturer: "GIAT / Nexter Systems" },
     ],
     armored_vehicles: [
-      { model: "VBL (Vehicule Blinde Leger)", count: 1400, manufacturer: "Panhard" },
-      { model: "VAB armoured personnel carrier", count: 2700, manufacturer: "Renault Trucks Defense" },
-      { model: "Griffon (VBMR)", count: 700, manufacturer: "Nexter / Arquus / Thales" },
-      { model: "AMX-10 RC", count: 220, manufacturer: "GIAT / Nexter" },
-      { model: "VBCI infantry fighting vehicle", count: 630, manufacturer: "Nexter / Arquus" },
-      { model: "Jaguar (EBRC)", count: 110, manufacturer: "Nexter / Arquus / Thales" },
+      {model:"VBL",count:1343,manufacturer:"Panhard"},
+      {model:"VAB",count:1786,manufacturer:"Renault Trucks Defense"},
+      {model:"Griffon (VBMR)",count:702,manufacturer:"Nexter / Arquus / Thales"},
+      {model:"VBCI infantry fighting vehicle",count:627,manufacturer:"Nexter / Arquus"},
+      {model:"Jaguar (EBRC)",count:84,manufacturer:"Nexter / Arquus / Thales"},
+      {model:"Serval",count:84,manufacturer:"KNDS France / Texelis"},
+      {model:"PVP",count:1110,manufacturer:"Panhard"},
     ],
     aircraft_carriers: [
       { model: "Charles de Gaulle", count: 1, manufacturer: "DCN / Naval Group" },
@@ -721,23 +721,22 @@ export const CAPABILITY_DETAILS = {
       { model: "Floreal-class frigate", count: 6, manufacturer: "Chantiers de l'Atlantique" },
       { model: "La Fayette-class frigate", count: 5, manufacturer: "DCN / Naval Group" },
       { model: "Horizon-class destroyer (Forbin)", count: 2, manufacturer: "Naval Group / Orizzonte" },
-      { model: "FDI frigate (Amiral Ronarc'h-class)", count: 1, manufacturer: "Naval Group" },
     ],
     submarines: [
-      { model: "Suffren-class SSN (Barracuda)", count: 6, manufacturer: "Naval Group" },
+      { model: "Attack submarines (all classes)", count: 4, manufacturer: "Naval Group" },
       { model: "Triomphant-class SSBN", count: 4, manufacturer: "Naval Group" },
       { model: "SNLE 3G (next-gen SSBN)", manufacturer: "Naval Group", origin: "France", is_dev: true },
     ],
     air_defense: [
-      { model: "SAMP/T (Aster 30)", count: 10, manufacturer: "Eurosam (MBDA / Thales)" },
-      { model: "Crotale NG", count: 12, manufacturer: "Thales" },
-      { model: "Mistral", count: 300, manufacturer: "MBDA" },
+      { model: "SAMP/T (Aster 30)", count: 8, manufacturer: "Eurosam (MBDA / Thales)" },
+      { model: "Crotale NG", manufacturer: "Thales" },
+      { model: "Mistral", manufacturer: "MBDA" },
     ],
     missiles: [
       { model: "SCALP EG", count: 300, manufacturer: "MBDA" },
-      { model: "M51 SLBM", count: 48, manufacturer: "ArianeGroup" },
-      { model: "ASMP-A", count: 54, manufacturer: "ArianeGroup / MBDA" },
-      { model: "Exocet MM40", count: 200, manufacturer: "MBDA" },
+      { model: "M51 SLBM", manufacturer: "ArianeGroup" },
+      { model: "ASMP-A", manufacturer: "ArianeGroup / MBDA" },
+      { model: "Exocet MM40", manufacturer: "MBDA" },
     ],
   },
   JP: {
@@ -2407,9 +2406,8 @@ export function getCapabilitySummary(countryCode) {
     const result = { _sourced: true };
     ['fighters', 'helicopters', 'drones', 'support_aircraft', 'tanks', 'armored_vehicles', 'aircraft_carriers', 'surface_combatants', 'submarines', 'air_defense', 'missiles'].forEach(key => {
       if (details[key] !== undefined) {
-        result[key] = (details[key] || [])
-          .filter(item => !item.is_trainer && !item.is_expendable && !item.is_dev && !item.on_order)
-          .reduce((s, item) => s + (item.count ?? 0), 0);
+        const eligible=(details[key]||[]).filter(item=>!item.is_trainer&&!item.is_expendable&&!item.is_dev&&!item.on_order);
+        result[key]=eligible.length&&eligible.every(d=>Number.isFinite(d.count))?eligible.reduce((s,d)=>s+d.count,0):null;
       } else if (estimated && estimated[key] !== undefined) {
         // Fall back to DEFENSE_CAPABILITIES for keys not in details (e.g. air_defense, missiles)
         result[key] = estimated[key];
