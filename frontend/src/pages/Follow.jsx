@@ -495,6 +495,8 @@ export default function Follow() {
   const [activeCategory, setActiveCategory] = useState("all");
   const carouselRef = useRef(null);
 
+  const [free,freeOnly]=useState(false);
+  const [lang,language]=useState("");
   const totalFree = SOURCES.filter(s => !s.paywall).length;
   const countByCategory = Object.fromEntries(
     CATEGORIES.slice(1).map(c => [c.id, SOURCES.filter(s => s.category === c.id).length])
@@ -502,7 +504,7 @@ export default function Follow() {
   const filtered = SOURCES.filter(s => {
     const matchCat = activeCategory === "all" || s.category === activeCategory;
     const q = search.toLowerCase();
-    return matchCat && (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
+    return (!free||!s.paywall)&&(!lang||s.lang.includes(lang))&&matchCat && (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
   });
 
   return (
@@ -520,9 +522,17 @@ export default function Follow() {
         </div>
       </div>
 
-      <details className="bg-white border border-slate-200 rounded-xl p-4">
-        <summary className="font-semibold text-sm cursor-pointer">Daily briefing · English-language publishers {publishers?.length ? "("+publishers.length+")" : ""}</summary>
-        <p className="mt-2 text-sm text-slate-600">Counts cover the latest seven-day sample before duplicate headlines are removed. News highlights listed companies. Events selects reported milestones by headline. Markets ranks shares over five trading sessions.</p>
+      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+ {[
+ ["Military spending","SIPRI via World Bank","Current USD for the decade charts. Exchange rates and inflation affect comparisons.","https://data.worldbank.org/indicator/MS.MIL.XPND.CD"],
+ ["French inventory","Ministry of the Armed Forces","Sections 7.1–7.3 · Equipment at 31 Dec 2024. Orders are excluded.","https://www.defense.gouv.fr/sites/default/files/ministere-armees/Chiffres_Cle%CC%81s_2025_FR.pdf#page=22"],
+ ["Markets","ECB reference rates","Latest available FX applied to estimated group values at the previous close. Private rounds are dated separately.","https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"],
+ ["Contract notices","Buyer and supplier releases","Reviewed notices link directly to the announcement. Historical notices are kept separate. Optional amounts are conditional.","/contracts"]
+ ].map(([label,title,detail,url])=><a key={label} href={url} className="rounded-xl bg-white border p-4 hover:border-teal-700"><div className="uppercase text-xs tracking-wide font-semibold text-teal-700">{label}</div><h2 className="font-semibold my-2">{title} ↗</h2><p className="text-xs text-slate-600 leading-5">{detail}</p></a>)}
+ </section>
+ <details className="bg-white border border-slate-200 rounded-xl p-4">
+        <summary className="font-semibold text-sm cursor-pointer">Daily briefing · publishers {publishers?.length ? "("+publishers.length+")" : ""}</summary>
+        <p className="mt-2 text-sm text-slate-600">Counts cover the latest seven-day sample before duplicate headlines are removed. News highlights listed companies. Markets ranks estimated group capitalisations in USD by default.</p>
         <div className="flex flex-wrap gap-2 mt-3">{publishers===null?"Loading…":publishers.length?publishers.map(([name,count])=><span key={name} className="rounded bg-slate-100 px-2 py-1 text-xs">{name} · {count}</span>):"No recent publisher data available."}</div>
       </details>
       {/* ── Stats ── */}
@@ -569,7 +579,7 @@ export default function Follow() {
               style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             >
               {REPORTS.map(r => (
-                <div key={r.id} className="flex-none" style={{ width: "calc((100% - 7 * 0.5rem) / 7)" }}>
+                <div key={r.id} className="flex-none" style={{ width: "clamp(150px, 17%, 215px)" }}>
                   <ReportCoverCard report={r} />
                 </div>
               ))}
@@ -632,6 +642,7 @@ export default function Follow() {
             })}
           </div>
         </div>
+        <div className="flex items-center gap-2 mb-3 text-xs"><select aria-label="Source language" value={lang} onChange={e=>language(e.target.value)} className="bg-white p-2 rounded-lg border"><option value="">All languages</option>{[...new Set(SOURCES.flatMap(s=>s.lang))].sort().map(l=><option key={l}>{l}</option>)}</select><button className={free?"bg-teal-800 text-white px-3 py-2 rounded-lg":"bg-white px-3 py-2 border rounded-lg"} aria-pressed={free} onClick={()=>freeOnly(!free)}>Free access only</button><button className="underline" onClick={()=>{setSearch("");setActiveCategory("all");freeOnly(false);language("")}}>Reset</button></div>
         <p className="text-xs text-slate-400 mb-4">{filtered.length} source{filtered.length > 1 ? "s" : ""} shown</p>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
