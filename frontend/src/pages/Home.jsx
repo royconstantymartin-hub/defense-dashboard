@@ -77,25 +77,6 @@ function initials(name = "") {
 }
 
 // ── Article card visual helpers (ported from the Announcements page) ──────────
-const CATEGORY_STOCK_PHOTOS = {
-  TECHNOLOGY: [
-    "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1612529784443-40a86b856d14?auto=format&fit=crop&w=800&q=80",
-  ],
-  CONTRACT: [
-    "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1521791055366-0d553872125f?auto=format&fit=crop&w=800&q=80",
-  ],
-  CONFLICT: [
-    "https://images.unsplash.com/photo-1668724982255-1a3e0c72b814?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1578241030078-01b38ededda4?auto=format&fit=crop&w=800&q=80",
-  ],
-  INDUSTRY: [
-    "https://images.unsplash.com/photo-1720036236855-9a1a2e4d3f26?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1720036236697-018370867320?auto=format&fit=crop&w=800&q=80",
-  ],
-};
-
 function getCategoryStyle(category) {
   switch (category) {
     case "CONTRACT": return "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -116,12 +97,6 @@ const ZONE_STYLES = {
 };
 function getZoneStyle(zone) {
   return ZONE_STYLES[zone] || "bg-slate-50 text-slate-500 border-slate-200";
-}
-
-function getFallbackImage(article) {
-  const pool = CATEGORY_STOCK_PHOTOS[article.category] || CATEGORY_STOCK_PHOTOS.INDUSTRY;
-  const idx = Math.abs((article.title?.charCodeAt(0) || 65) + (article.title?.length || 0)) % pool.length;
-  return pool[idx];
 }
 
 // Company logo with graceful fallback to coloured initials.
@@ -148,7 +123,7 @@ function CompanyLogo({ name }) {
 // News card with image on top — same format as the Announcements page.
 function ArticleCard({ article }) {
   const [imgError, setImgError] = useState(false);
-  const displayImage = (!imgError && article.image) || getFallbackImage(article);
+  const displayImage = !imgError && article.image && !/unsplash\.com/i.test(article.image) && article.image;
   const isNew = hoursSince(article.publishedAt) < 4;
 
   return (
@@ -159,7 +134,7 @@ function ArticleCard({ article }) {
       className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-blue-200 transition-all duration-200 group flex flex-col"
     >
       {/* Image */}
-      <div className="relative overflow-hidden bg-slate-100" style={{ aspectRatio: "16/9" }}>
+      {displayImage&&<div className="relative overflow-hidden bg-slate-100" style={{ aspectRatio: "16/9" }}>
         <img
           src={displayImage}
           alt={article.title}
@@ -172,7 +147,7 @@ function ArticleCard({ article }) {
             NEW
           </span>
         )}
-      </div>
+      </div>}
 
       {/* Content */}
       <div className="flex flex-col gap-2 p-4 flex-1">
@@ -237,7 +212,7 @@ export default function Home() {
   // 2) Latest intel — 8 most recent articles (with images).
   useEffect(() => {
     axios.get(`${API}/news?limit=30&hours=168&language=en`)
-      .then((res) => setNews((res.data || []).filter(a=>/^en(?:[-_]|$)/i.test(a.language||"")).slice(0, 8)))
+      .then((res) => setNews((res.data || []).filter(a=>/^en(?:[-_]|$)/i.test(a.language||"")).slice(0, 8).map((a,i,list)=>list.findIndex(x=>x.image===a.image)===i?a:{...a,image:null})))
       .catch(() => setNews([]))
       .finally(() => setNewsLoading(false));
   }, []);
@@ -414,7 +389,7 @@ export default function Home() {
       {/* 3. Latest intel — 8 article cards (image-top format) */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-heading text-lg font-bold text-slate-900">Latest news · English</h2>
+          <h2 className="font-heading text-lg font-bold text-slate-900">Latest news</h2>
           <Link to="/announcements" className="text-xs text-blue-700 hover:text-blue-900 flex items-center gap-1 font-medium">
             Programme events <ArrowRight className="w-3 h-3" />
           </Link>
