@@ -3,7 +3,6 @@ import { useAuth, API } from "@/App";
 import axios from "axios";
 import {
   FileText,
-  Activity,
   Globe,
   Package,
   Handshake,
@@ -33,7 +32,6 @@ const navItems = [
   { path: "/", icon: Home, label: "Daily briefing" },
   { path: "/home", icon: Rss, label: "News & catalysts" },
   { path: "/markets", icon: TrendingUp, label: "Markets" },
-  { path: "/announcements", icon: Activity, label: "Programme events" },
   { path: "/contracts", icon: FileText, label: "Contract tracker" },
   { path: "/ma-activity", icon: Handshake, label: "M&A & investment" },
   { path: "/private-players", icon: Lock, label: "Companies" },
@@ -57,7 +55,7 @@ export default function Layout() {
   useEffect(() => {
     if (!notifOpen) return;
     setNotifLoading(true);
-    axios.get(`${API}/announcements?limit=5`)
+    axios.get(`${API}/news?limit=5&language=en`)
       .then(res => setNotifications((res.data || []).slice(0, 5)))
       .catch(() => setNotifications([]))
       .finally(() => setNotifLoading(false));
@@ -215,9 +213,9 @@ export default function Layout() {
               {notifOpen && (
                 <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
                   <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-                    <span className="text-sm font-semibold text-slate-900">Recent Announcements</span>
+                    <span className="text-sm font-semibold text-slate-900">Recent headlines</span>
                     <Link
-                      to="/announcements"
+                      to="/home"
                       onClick={() => setNotifOpen(false)}
                       className="text-xs text-blue-700 hover:text-blue-900 font-medium"
                     >
@@ -230,12 +228,12 @@ export default function Layout() {
                       <p className="text-xs text-slate-400 text-center py-6">Loading…</p>
                     )}
                     {!notifLoading && notifications.length === 0 && (
-                      <p className="text-xs text-slate-400 text-center py-6">No announcements yet.</p>
+                      <p className="text-xs text-slate-400 text-center py-6">No headlines yet.</p>
                     )}
                     {!notifLoading && notifications.map((n, i) => (
                       <Link
                         key={i}
-                        to="/announcements"
+                        to="/home"
                         onClick={() => setNotifOpen(false)}
                         className="block px-4 py-3 hover:bg-slate-50 transition-colors"
                       >
