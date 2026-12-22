@@ -59,7 +59,7 @@ function LogoWithFallback({ name, website, size = 40 }) {
   );
 }
 const MACRO_CATEGORIES = [
-  { id: "autonomous", name: "Autonomous & UAV",        description: "Unmanned platforms, loitering munitions, counter-drone", keywords: ["UAV", "Small UAV", "Loitering Munitions", "Autonomous", "Counter-UAS", "Drone", "UAS", "Drones"] },
+  { id: "autonomous", name: "Drones & autonomy",        description: "Unmanned platforms, loitering munitions, counter-drone", keywords: ["UAV", "Small UAV", "Loitering Munitions", "Autonomous", "Counter-UAS", "Drone", "UAS", "Drones"] },
   { id: "missiles",   name: "Missiles & Air Defense",  description: "Strike systems, interceptors, rockets, ammunition",      keywords: ["Missiles", "Air Defense", "Rockets", "Ammunition", "Energetics", "Remote Weapons"] },
   { id: "nuclear",    name: "Nuclear & Advanced Tech",  description: "Nuclear, directed energy, advanced propulsion",         keywords: ["Nuclear", "Electromagnetic", "Directed Energy", "Hypersonic", "Power Systems"] },
   { id: "aerospace",  name: "Aerospace & Aviation",    description: "Fixed-wing, rotorcraft, engines, launch systems",       keywords: ["Aircraft", "Helicopters", "Aerospace", "Rotorcraft", "Business Jets", "Engines", "Propulsion", "Launch", "Aerostructures"] },
@@ -500,7 +500,7 @@ function directory(data,products){
   }
   const combine=(p,r,i)=>{
     const tags=[...new Set(r?.tags||p.specializations||[])];
-    const categories=MACRO_CATEGORIES.filter(c=>c.keywords.some(k=>[...tags,...(p.specializations||[])].some(t=>norm(t)===norm(k)))).map(c=>c.id);
+    const categories=MACRO_CATEGORIES.filter(c=>c.keywords.some(k=>[...tags,...(p.specializations||[])].some(t=>(" "+norm(t)+" ").includes(" "+norm(k)+" ")))).map(c=>c.id);
     const ticker=p.ticker||"";
     const type=!ticker && p.is_public==null?"Unclassified":p.is_public===false||/priv/i.test(ticker)?"Unlisted":"Listed";
     const name=r?.name||p.name;
@@ -613,10 +613,15 @@ export default function DefensePlayers(){
  <header className="flex flex-wrap items-end justify-between gap-4 mb-5">
  <div><div className="eyebrow">Industry intelligence</div><h1 className="font-heading text-3xl font-bold tracking-tight">Companies</h1></div>
  <div className="flex items-center gap-5">{[[all.length,"Profiles"],[countries.length,"Markets"],[reports.length,"Sourced briefs"]].map(([n,label])=><div key={label} className="border-l pl-4"><b className="text-xl">{data?n:"–"}</b><div className="text-xs text-slate-500">{label}</div></div>)}</div></header>
- <div className="grid gap-2 grid-cols-2 lg:grid-cols-5">
+ <div className="lg:grid lg:grid-cols-[210px_minmax(0,1fr)] gap-5">
+ <aside className="hidden lg:block"><div className="sticky top-20 bg-white border rounded-xl p-3 space-y-1">
+ <h2 className="text-xs uppercase tracking-wider text-slate-500 font-semibold px-2 py-2">Industry sectors</h2>
+ {[{id:"",name:"All sectors"},...MACRO_CATEGORIES].map(c=><button key={c.id} title={c.description} aria-pressed={sector===c.id} onClick={()=>setSector(c.id===sector?"":c.id)} className={"flex items-center justify-between w-full rounded-lg gap-2 text-left text-xs p-2.5 "+(sector===c.id?"bg-teal-800 text-white":"hover:bg-slate-100 text-slate-700")}>{c.name}<span className="font-mono">{all.filter(p=>!c.id||p.categories.includes(c.id)).length}</span></button>)}
+ <p className="px-2 pt-2 text-xs text-slate-500">Directory totals. Companies may span several sectors.</p></div></aside>
+ <div className="min-w-0"><div className="grid gap-2 grid-cols-2 lg:grid-cols-4">
  <label className="lookup col-span-2 flex items-center gap-2"><Search size={18}/><input aria-label="Search companies" placeholder="Company, product, technology…" value={q} onChange={e=>setQ(e.target.value)}/>{q&&<button aria-label="Clear search" onClick={()=>setQ("")}><X size={15}/></button>}</label>
  <select aria-label="Market" value={country} onChange={e=>setCountry(e.target.value)}><option value="">All markets</option>{countries.map(c=><option key={c}>{c}</option>)}</select>
- <select aria-label="Sector" value={sector} onChange={e=>setSector(e.target.value)}><option value="">All sectors</option>{MACRO_CATEGORIES.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
+ <select className="lg:hidden col-span-2" aria-label="Sector" value={sector} onChange={e=>setSector(e.target.value)}><option value="">All sectors</option>{MACRO_CATEGORIES.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select>
  <select className="col-span-2 lg:col-span-1" aria-label="Listing" value={type} onChange={e=>setType(e.target.value)}><option value="">All listing types</option><option>Listed</option><option>Unlisted</option><option>Unclassified</option></select>
  </div>
  <div className="flex items-center justify-between flex-wrap py-4 gap-3 text-xs">
@@ -628,7 +633,7 @@ export default function DefensePlayers(){
  {raw===false&&<p role="status">Product archive unavailable. Only sourced products are listed.</p>}
  {failed&&<p role="alert">Archive unavailable. Showing the editorial selection only.</p>}
  {data&&!list.length&&<button className="p-6 underline" onClick={reset}>No matches. Clear filters</button>}
- <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+ <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
  {(data||failed)&&list.slice(0,limit).map(p=><button key={p.name} onClick={()=>go(p)} className="company">
  <div className="flex items-center gap-2 w-full justify-between"><Brand p={p}/><ArrowRight size={17} className="shrink-0 text-slate-400"/></div>
  {p.usd>0&&<div className="flex items-center gap-2 text-xs text-slate-600"><strong className="font-mono text-lg text-teal-800">{money(p.usd)}</strong>{p.stamp}</div>}<p>{p.brief}</p>
@@ -637,7 +642,7 @@ export default function DefensePlayers(){
  <div className="border-t w-full pt-3 flex justify-between text-xs items-center gap-2"><span className={p.r?"font-semibold text-teal-700":"text-slate-500"}>{p.r?"Sourced brief":"Directory overview"}</span><span className="text-slate-500 truncate">{p.r?host(p.r.url):"Unreviewed"}</span></div>
  </button>)}</div>
  {list.length>limit&&<button className="block mx-auto my-6 rounded-lg border px-6 py-3 bg-white" onClick={()=>setLimit(limit+24)}>Show more · {list.length-limit} remaining</button>}
- {active&&(data||failed)&&<Brief key={active.name} p={active} go={go} related={related} close={()=>go(null)} full={()=>{setFull(active.name);go(null)}}/>}
+ </div></div>{active&&(data||failed)&&<Brief key={active.name} p={active} go={go} related={related} close={()=>go(null)} full={()=>{setFull(active.name);go(null)}}/>}
  <CompanyProfileSheet name={full} onClose={()=>setFull(null)}/>
  </div>
 }
