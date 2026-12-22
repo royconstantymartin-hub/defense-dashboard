@@ -890,7 +890,7 @@ const CAP_CATEGORIES = [
 const CAP_MAX = {};
 const CAP_RANKS = {};
 CAP_CATEGORIES.forEach(({ key }) => {
-  const sorted = Object.entries(DEFENSE_CAPABILITIES)
+  const sorted = [...new Set([...Object.keys(DEFENSE_CAPABILITIES),...Object.keys(CAPABILITY_DETAILS)])].map(code=>[code,getCapabilitySummary(code)])
     .filter(([, v]) => (v[key] || 0) > 0)
     .sort((a, b) => b[1][key] - a[1][key]);
   CAP_MAX[key] = sorted[0]?.[1][key] ?? 0;
@@ -975,7 +975,7 @@ function CapabilityTile({ cat, count, rank, maxCount, onClick, isSelected, isCli
             rank <= 3 ? "bg-slate-100 text-slate-600 border-slate-200" :
             "bg-white text-slate-400 border-slate-200"
           }`}>
-            #{rank}
+            #{rank} in sample
           </span>
         )}
       </div>
@@ -991,7 +991,7 @@ function CapabilityTile({ cat, count, rank, maxCount, onClick, isSelected, isCli
           </p>
         )}
 
-        {cat.hideCount && count != null && count > 0 && (
+        {cat.hideCount && isClickable && (
           <p className={`text-sm font-semibold ${cat.countColor}`}>See breakdown</p>
         )}
 
@@ -1003,7 +1003,7 @@ function CapabilityTile({ cat, count, rank, maxCount, onClick, isSelected, isCli
           <p className="text-[10px] text-slate-400">No data / not applicable</p>
         )}
 
-        {/* Progress bar vs world leader */}
+        {/* Progress bar of highest recorded count */}
         {!cat.hideCount && count > 0 && (
           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
@@ -1019,7 +1019,7 @@ function CapabilityTile({ cat, count, rank, maxCount, onClick, isSelected, isCli
           </p>
         )}
 
-        {isClickable && count > 0 && !isSelected && (
+        {isClickable && !cat.hideCount && !isSelected && (
           <p className={`text-[10px] ${cat.labelColor} font-medium mt-0.5 flex items-center gap-1`}>
             <span>↗</span> View breakdown
           </p>
@@ -1424,16 +1424,7 @@ function CapabilityDetailPanel({ cat, countryCode, onClose }) {
           <div>
             <p className={`text-sm font-bold ${cat.labelColor}`}>{cat.label} — Equipment Breakdown</p>
             <p className="text-[10px] text-slate-500">
-              {cat.sublabel} · <span className="font-semibold">{total.toLocaleString()}</span>{" "}
-              {getMethodology(cat.key)?.unit || "in service"} ·{" "}
-              <span
-                title={getMethodology(cat.key)
-                  ? `${getMethodology(cat.key).counts} Excludes: ${getMethodology(cat.key).excludes}`
-                  : citationText("IISS")}
-                className="cursor-help underline decoration-dotted"
-              >
-                {sourceShortLabel(getMethodology(cat.key)?.primary_source || "IISS")}
-              </span>
+              {cat.sublabel} · {cat.hideCount||!operational.length||operational.some(d=>d.count==null)?details.length+" model entries":total.toLocaleString()+" recorded units"}{" "}
               {getMethodology(cat.key)?.caveat && (
                 <span className="text-amber-600"> · ⚠ {getMethodology(cat.key).caveat}</span>
               )}
@@ -1474,13 +1465,7 @@ function CapabilityDetailPanel({ cat, countryCode, onClose }) {
 // Tier-1 domain card (Air / Land / Naval / Strategic) — opens a drawer of sub-categories
 function CapabilityDomainCard({ group, cap, countryCode, isOpen, onToggle }) {
   const a = GROUP_ACCENT[group.accent] || GROUP_ACCENT.blue;
-  const total = group.headlineKeys.reduce((s, k) => s + (cap[k] ?? 0), 0);
-  // Best (lowest) world rank across this domain's categories
-  const bestRank = group.categoryKeys.reduce((best, key) => {
-    if (!(cap[key] > 0)) return best;
-    const r = (CAP_RANKS[key]?.indexOf(countryCode) ?? -1) + 1;
-    return r > 0 && (best === null || r < best) ? r : best;
-  }, null);
+  const categories=group.categoryKeys.map(k=>[k,CAP_CATEGORIES.find(c=>c.key===k)]).filter(([,c])=>c);
   return (
     <button
       onClick={onToggle}
@@ -1493,20 +1478,14 @@ function CapabilityDomainCard({ group, cap, countryCode, isOpen, onToggle }) {
           <group.Icon className={`w-4 h-4 ${isOpen ? a.text : "text-slate-500"}`} />
         </span>
         <div className="flex items-center gap-1">
-          {bestRank && bestRank <= 5 && (
-            <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md border ${
-              bestRank === 1 ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-white text-slate-500 border-slate-200"
-            }`}>
-              #{bestRank} world
-            </span>
-          )}
           <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
         </div>
       </div>
       <p className={`mt-2 text-[13px] font-bold leading-tight ${isOpen ? a.text : "text-slate-800"}`}>{group.label}</p>
-      <p className="text-[10px] text-slate-400 mt-0.5">
-        <span className="font-mono font-semibold text-slate-600">{total.toLocaleString()}</span> {group.headlineLabel}
-      </p>
+      <div className="space-y-2 mt-3">{categories.map(([k,c])=>{
+ const models=CAPABILITY_DETAILS[countryCode]?.[k]?.length;
+ return <div key={k} className="text-xs"><div className="flex flex-wrap justify-between gap-1"><span>{c.label}</span><b className="font-mono">{c.hideCount?(models?models+" entries":"—"):cap[k]?.toLocaleString()??"—"}</b></div>
+ {!c.hideCount&&cap[k]>0&&<div className="rounded-full h-1 bg-slate-100 mt-1"><div className="h-full rounded-full bg-teal-600" style={{width:(100*cap[k]/CAP_MAX[k])+"%"}}/></div>}</div>})}</div>
     </button>
   );
 }
@@ -1526,25 +1505,11 @@ function DefenseCapabilitiesCard({ countryCode, countryName }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Gauge className="w-4 h-4 text-slate-600" />
-            <CardTitle className="font-heading text-base text-slate-900">Military Capabilities</CardTitle>
+            <CardTitle className="font-heading text-base text-slate-900">Equipment inventory</CardTitle>
           </div>
           {cap && (
             <div className="flex items-center gap-1.5">
-              {cap._sourced ? (
-                <span
-                  title={`Primary reference: ${citationText("IISS")}  —  NOTE: The Military Balance is a subscription publication with no free per-country link. Use the "Verify" link for an open-access equivalent.`}
-                  className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full cursor-help"
-                >
-                  Sourced · IISS Military Balance {DATA_VINTAGE.capability_edition}
-                </span>
-              ) : (
-                <span
-                  title={SOURCES.ESTIMATE.note}
-                  className="text-[10px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full cursor-help"
-                >
-                  Aggregate estimate · unverified
-                </span>
-              )}
+              <span className="text-xs text-slate-500">{hasDetails?"Inventory breakdown":"Aggregate estimates"}</span>
               {/* Direct, open-access per-country source so a reviewer can verify */}
               <a
                 href={verifyUrl}
@@ -1553,7 +1518,7 @@ function DefenseCapabilitiesCard({ countryCode, countryName }) {
                 title={`Open ${countryName || "this country"}'s capability data (Global Firepower, open access)`}
                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 hover:text-blue-900 bg-white border border-blue-200 hover:border-blue-400 px-2 py-0.5 rounded-full transition-colors"
               >
-                <ExternalLink className="w-2.5 h-2.5" /> Verify source
+                <ExternalLink className="w-2.5 h-2.5" /> External comparison
               </a>
             </div>
           )}
@@ -1567,7 +1532,9 @@ function DefenseCapabilitiesCard({ countryCode, countryName }) {
           </div>
         ) : (
           <>
-            {/* Tier 1 — domains */}
+            <p className="text-xs text-slate-600 leading-5">Inventory estimates, not readiness. Bars compare each category with the largest count in the dataset. Entries are model records, including projects. Orders, prototypes, trainers and expendables are excluded from unit totals. Gaps indicate incomplete coverage. Select a domain for details.</p>
+ {countryCode==="FR"&&<p className="text-xs bg-teal-50 rounded-lg p-3">France · 31 Dec 2024 reference for combat jets, selected armoured vehicles, frigates, submarines and tanks. 183 Air Force fighters + 41 Navy Rafales. Other categories are partial estimates. <a className="underline" target="_blank" rel="noreferrer" href="https://www.defense.gouv.fr/sites/default/files/ministere-armees/Chiffres_Cle%CC%81s_2025_FR.pdf#page=22">French Ministry · sections 7.1–7.3 ↗</a></p>}
+ {/* Tier 1 — domains */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
               {CAP_GROUPS.map(group => (
                 <CapabilityDomainCard
@@ -1714,28 +1681,11 @@ function BranchCard({ branch, typePhoto, emblemUrl }) {
 }
 
 // ── News card — uniform h-36 image area regardless of image presence ──────────
-// Defense-themed stock photos for news fallback (same Unsplash pool as Announcements page)
-const COUNTRY_NEWS_FALLBACKS = [
-  "https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1668724982255-1a3e0c72b814?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1578241030078-01b38ededda4?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1708342421457-9c59f4843fe1?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1650526087824-163941841b52?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1759610545704-9bbee32cb17c?auto=format&fit=crop&w=800&q=80",
-  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
-];
-
-function getNewsStockPhoto(title) {
-  const h = Math.abs(Array.from(title || '').reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) | 0, 0));
-  return COUNTRY_NEWS_FALLBACKS[h % COUNTRY_NEWS_FALLBACKS.length];
-}
-
 function NewsCard({ article }) {
   const [imgError, setImgError] = useState(false);
   const [fallbackError, setFallbackError] = useState(false);
-  const primaryImg = !imgError ? article.image : null;
-  const fallbackImg = !fallbackError ? getNewsStockPhoto(article.title) : null;
+  const primaryImg = !imgError && !/unsplash\.com/i.test(article.image) ? article.image : null;
+  const fallbackImg = null;
   const displayImg = primaryImg || fallbackImg;
 
   const fmtDate = (raw) => {
@@ -1988,7 +1938,7 @@ function CountryProfileSection({ country, allExpenditures, onOpenContractsSheet 
       )}
 
       {/* Defense Capabilities Infographic */}
-      <DefenseCapabilitiesCard countryCode={country.country_code} countryName={country.country} />
+      <DefenseCapabilitiesCard key={country.country_code} countryCode={country.country_code} countryName={country.country} />
 
       {/* Row 1: Military Branches + Regional Comparison */}
       <div className="grid lg:grid-cols-2 gap-5">
@@ -2986,13 +2936,13 @@ export default function Expenditures() {
                   { label: 'Per Capita', render: e => POPULATION_M[e.country_code]
                     ? <span className="font-mono text-slate-700">${Math.round((e.expenditure * 1000) / POPULATION_M[e.country_code]).toLocaleString()}</span>
                     : <span className="text-slate-300">—</span> },
-                  { label: 'Fighters', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.fighters ?? 0).toLocaleString()}</span> : <span className="text-slate-300">—</span>; } },
-                  { label: 'Helicopters', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.helicopters ?? 0).toLocaleString()}</span> : <span className="text-slate-300">—</span>; } },
-                  { label: 'Tanks', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.tanks ?? 0).toLocaleString()}</span> : <span className="text-slate-300">—</span>; } },
-                  { label: 'Armored', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.armored_vehicles ?? 0).toLocaleString()}</span> : <span className="text-slate-300">—</span>; } },
-                  { label: 'Carriers', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.aircraft_carriers ?? 0)}</span> : <span className="text-slate-300">—</span>; } },
-                  { label: 'Warships', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.surface_combatants ?? 0)}</span> : <span className="text-slate-300">—</span>; } },
-                  { label: 'Submarines', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.submarines ?? 0)}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Fighters', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{cap.fighters?.toLocaleString()??"—"}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Helicopters', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{cap.helicopters?.toLocaleString()??"—"}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Tanks', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{cap.tanks?.toLocaleString()??"—"}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Armored', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{cap.armored_vehicles?.toLocaleString()??"—"}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Carriers', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.aircraft_carriers ?? "—")}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Warships', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.surface_combatants ?? "—")}</span> : <span className="text-slate-300">—</span>; } },
+                  { label: 'Submarines', render: e => { const cap = getCapabilitySummary(e.country_code); return cap ? <span className="font-mono text-slate-700">{(cap.submarines ?? "—")}</span> : <span className="text-slate-300">—</span>; } },
                 ].map((row, i) => (
                   <tr key={row.label} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="p-3 text-xs font-medium text-slate-500">{row.label}</td>
