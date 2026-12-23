@@ -36,6 +36,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=2048
       - run: node --test tests/dealHistory.test.mjs
         name: Historical pagination and identity regression tests
+      - run: npm test -- --watchAll=false --runInBand Home.test.jsx
 
   backend-qa:
     name: Backend compile + M&A extraction golden set
@@ -56,3 +57,20 @@ jobs:
         name: Golden-set extraction tests
       - run: PYTHONPATH=. python -m unittest discover -s tests -p test_history_integrity.py -v
         name: History integrity and researched data checks
+
+  reliability:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+        working-directory: backend
+      - run: python -m pytest -q tests/test_reliability.py
+        working-directory: backend

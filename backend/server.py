@@ -13,6 +13,7 @@ import uuid
 from services.deal_identity import deal_identity
 from datetime import datetime, timezone, timedelta
 import asyncio
+from services import ai
 import re
 import jwt
 import bcrypt
@@ -92,7 +93,7 @@ class MAActivityCreate(BaseModel):
     status: str  # announced, pending, under_review, completed, active, cancelled, dissolved, exited
     deal_type: str  # acquisition, merger, joint_venture, strategic_investment, minority_stake, funding_round, asset_acquisition, investment
     description: str
-    announced_date: Optional[datetime] = None   # if None, defaults to now in MAActivity
+    announced_date: datetime
     closed_date: Optional[datetime] = None      # actual closing date (None until deal completes)
     acquirer_country: Optional[str] = None      # ISO 3166-1 alpha-2
     target_country: Optional[str] = None
@@ -598,13 +599,10 @@ def is_specific_article_url(url: str) -> bool:
 
 @api_router.post("/ma-activities", response_model=MAActivity)
 async def create_ma_activity(data: MAActivityCreate, current_user: dict = Depends(get_current_user)):
-    dump = data.model_dump()
-    # If caller supplied an announced_date, keep it; otherwise MAActivity defaults to now
-    if dump.get("announced_date") is None:
-        dump.pop("announced_date", None)
-    activity = MAActivity(**dump)
+    activity = MAActivity(**data.model_dump())
     doc = activity.model_dump()
     doc['announced_date'] = doc['announced_date'].isoformat()
+    doc["imported_at"] = datetime.now(timezone.utc)
     await db.ma_activities.insert_one(doc)
     result = activity.model_dump()
     # Warn if source_url doesn't look like a specific article
@@ -657,26 +655,16 @@ Extract the M&A / investment deal from the source and return ONLY a JSON object 
   "stake_percentage": <number or null>,
   "acquirer_country": "<ISO-2 code or null>",
   "target_country": "<ISO-2 code or null>",
-  "announced_date": "<YYYY-MM-DD, today if unknown>",
+  "announced_date": "<YYYY-MM-DD, null if unknown, never infer from import date>",
   "description": "<one-sentence summary>",
   "rationale": "<2–3 sentence strategic context>",
   "source_url": "<url or null>"
 }"""
 
-    import anthropic, json, re as _re
-    client = anthropic.Anthropic()
+    import json
 
     if url:
-        import requests as _req
-        article_text = f"(URL: {url})"
-        try:
-            r = _req.get(url, timeout=10, allow_redirects=True,
-                         headers={"User-Agent": "Mozilla/5.0"})
-            stripped = _re.sub(r"<[^>]+>", " ", r.text)
-            article_text = _re.sub(r"\s+", " ", stripped).strip()[:7000]
-        except Exception as e:
-            logger.warning("extract_deal: fetch failed for %s — %s", url, e)
-
+        article_text = await ai.article_text(url)
         user_content = f"{SCHEMA_PROMPT}\n\nArticle (from {url}):\n{article_text}"
         messages = [{"role": "user", "content": user_content}]
     else:
@@ -689,16 +677,7 @@ Extract the M&A / investment deal from the source and return ONLY a JSON object 
             ],
         }]
 
-    try:
-        msg = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=700,
-            messages=messages,
-        )
-    except Exception as e:
-        logger.error("extract_deal: Claude error — %s", e)
-        raise HTTPException(status_code=502, detail=f"Claude API error: {e}")
-
+    msg = await ai.generate("extraction", "claude-sonnet-4-6", 700, messages)
     raw = msg.content[0].text.strip()
     # Strip markdown fences if present
     if raw.startswith("```"):
@@ -712,6 +691,13 @@ Extract the M&A / investment deal from the source and return ONLY a JSON object 
     except json.JSONDecodeError:
         raise HTTPException(status_code=422, detail=f"Non-JSON from Claude: {raw[:300]}")
 
+    if not isinstance(data, dict):
+        raise HTTPException(422, "Invalid deal response")
+    date = data.get("announced_date")
+    try:
+        datetime.strptime(date, "%Y-%m-%d")
+    except (TypeError, ValueError):
+        data["announced_date"] = None
     if url and not data.get("source_url"):
         data["source_url"] = url
 
@@ -2320,49 +2306,7 @@ async def get_ai_summary(data: AISummaryIn, current_user: dict = Depends(get_cur
     Generate a 3-bullet AI brief for an article using Claude.
     Result is cached in the news_articles document.
     """
-    # Check cache first
-    cached = await db.news_articles.find_one({"url": data.url}, {"aiSummary": 1})
-    if cached and cached.get("aiSummary"):
-        return {"bullets": cached["aiSummary"]}
-
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=503, detail="AI summary not configured (missing ANTHROPIC_API_KEY)")
-
-    try:
-        import anthropic
-        client = anthropic.Anthropic(api_key=api_key)
-        message = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=300,
-            messages=[{
-                "role": "user",
-                "content": (
-                    "You are a defense intelligence analyst. "
-                    "Given this article, provide exactly 3 concise key takeaways as bullet points. "
-                    "Be factual and specific. Return only the 3 lines, each starting with '• '.\n\n"
-                    f"Title: {data.title}\n"
-                    f"Summary: {data.summary}"
-                ),
-            }]
-        )
-        raw = message.content[0].text.strip()
-        bullets = [
-            line.lstrip("•").lstrip("-").strip()
-            for line in raw.split("\n")
-            if line.strip() and not line.strip().isspace()
-        ][:3]
-
-        # Cache in DB
-        await db.news_articles.update_one(
-            {"url": data.url},
-            {"$set": {"aiSummary": bullets}},
-        )
-        return {"bullets": bullets}
-
-    except Exception as exc:
-        logger.error("AI summary error: %s", exc)
-        raise HTTPException(status_code=500, detail=f"AI summary failed: {exc}")
+    return await ai.summarize(db.news_articles, data.url)
 
 
 @api_router.post("/admin/scrape-news")
