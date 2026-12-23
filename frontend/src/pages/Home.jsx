@@ -193,39 +193,41 @@ const SHORTCUTS = [
   { to: "/products", icon: Package, label: "Products", desc: "Weapons & systems catalog" },
 ];
 
-export default function Home() {
-  const [players, setPlayers] = useState([]);
-  const [catalysts, setCatalysts] = useState([]);
-  const [catalystsLoading, setCatalystsLoading] = useState(true);
-  const [catalystWindow, setCatalystWindow] = useState("recent");
-  const [liveData, setLiveData] = useState({});
-  const [shown,show]=useState(8);
-  const [news, setNews] = useState([]);
-  const [newsLoading, setNewsLoading] = useState(true);
+function FeedStatus({ failed, retry, updated }) {
+  if (failed) return (
+    <div role="alert" className="p-4 text-sm text-amber-800">
+      Unable to load this feed. <button type="button" className="underline" onClick={retry}>Retry</button>
+    </div>
+  );
+  return updated ? <p className="text-xs text-slate-500">Last checked {updated.toLocaleTimeString()}</p> : null;
+}
 
-  // 1) Load listed companies (needed to link news → a company).
-  useEffect(() => {
-    axios.get(`${API}/defense-players`)
-      .then((res) => setPlayers(res.data.filter((p) => !isPrivate(p.ticker))))
-      .catch(() => setPlayers([]));
-  }, []);
+async function loadNews(signal) {
+  const { data } = await axios.get(`${API}/news?limit=30&hours=168&language=en`, { signal });
+  if (!Array.isArray(data)) throw new Error("Invalid news response");
+  const titles = new Set();
+  const images = new Set();
+  return data.filter(article => {
+    const title = article.title?.trim().toLowerCase();
+    if (!title || !article.url || !/^en(?:[-_]|$)/i.test(article.language || "") || titles.has(title)) return false;
+    titles.add(title);
+    return true;
+  }).map(article => {
+    if (images.has(article.image)) return { ...article, image: null };
+    images.add(article.image);
+    return article;
+  });
+}
 
-  // 2) Latest intel — 8 most recent articles (with images).
-  useEffect(() => {
-    axios.get(`${API}/news?limit=30&hours=168&language=en`)
-      .then((res) => setNews((res.data || []).filter(a=>/^en(?:[-_]|$)/i.test(a.language||"")).filter((a,i,arr)=>a.title&&a.url&&arr.findIndex(x=>x.title?.trim().toLowerCase()===a.title.trim().toLowerCase())===i).map((a,i,list)=>list.findIndex(x=>x.image===a.image)===i?a:{...a,image:null})))
-      .catch(() => setNews([]))
-      .finally(() => setNewsLoading(false));
-  }, []);
-
-  // 3) Market Catalysts — news matched to a listed company, like the Market page.
-  useEffect(() => {
-    if (!players.length) return;
+async function loadCatalysts(signal) {
+    const response = await axios.get(`${API}/defense-players`, { signal });
+    const players = response.data.filter((p) => !isPrivate(p.ticker));
+    if (!players.length) throw new Error("No listed companies available");
     const listedMap = {};
     players.forEach((p) => { listedMap[p.name.toLowerCase()] = p; });
 
     const tryWindow = (hours) =>
-      axios.get(`${API}/news`, { params: { hours, limit: 80, language: "en" } })
+      axios.get(`${API}/news`, { signal, params: { hours, limit: 80, language: "en" } })
         .then((res) => {
           const out = [];
           for (const a of res.data) {
@@ -251,17 +253,37 @@ export default function Home() {
           return out.slice(0, 4);
         });
 
-    setCatalystsLoading(true);
-    tryWindow(48)
-      .then((r48) => {
-        if (r48.length > 0) { setCatalysts(r48); setCatalystWindow("last 48h"); return; }
-        return tryWindow(168).then((r7) => {
-          setCatalysts(r7); setCatalystWindow(r7.length > 0 ? "last 7 days" : "recent");
-        });
-      })
-      .catch(() => setCatalysts([]))
-      .finally(() => setCatalystsLoading(false));
-  }, [players]);
+    const recent = await tryWindow(48);
+    if (recent.length) return { items: recent, window: "last 48h" };
+    return { items: await tryWindow(168), window: "last 7 days" };
+}
+
+function useFeed(load) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState({ loading: true });
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setState({ loading: true });
+    load(signal).then(data => {
+      if (!signal.aborted) setState({ data, updated: new Date() });
+    }).catch(() => {
+      if (!signal.aborted) setState({ failed: true });
+    });
+    return () => controller.abort();
+  }, [load, attempt]);
+  return { ...state, retry: () => setAttempt(n => n + 1) };
+}
+
+const emptyItems = [];
+export default function Home() {
+  const [shown, show] = useState(8);
+  const market = useFeed(loadCatalysts);
+  const intel = useFeed(loadNews);
+  const catalysts = market.data?.items ?? emptyItems;
+  const catalystWindow = market.data?.window ?? "recent";
+  const news = intel.data ?? emptyItems;
+  const [liveData, setLiveData] = useState({});
 
   // 4) Live prices for the matched companies (small set — one request).
   useEffect(() => {
@@ -287,7 +309,8 @@ export default function Home() {
           </div>
         </CardHeader>
         <CardContent className="pt-4">
-          {catalystsLoading ? (
+          <FeedStatus {...market} />
+          {!market.failed && (market.loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[...Array(4)].map((_, i) => (
                 <div key={i} className="animate-pulse rounded-xl border border-slate-100 overflow-hidden">
@@ -360,7 +383,7 @@ export default function Home() {
                 );
               })}
             </div>
-          )}
+          ))}
         </CardContent>
       </Card>
 
@@ -393,10 +416,11 @@ export default function Home() {
           <h2 className="font-heading text-lg font-bold text-slate-900">Latest news</h2>
           <Link to="/" className="text-xs text-teal-800">News wire →</Link>
         </div>
-        {news.length === 0 ? (
+        <FeedStatus {...intel} />
+        {!intel.failed && (news.length === 0 ? (
           <div className="p-10 text-center text-slate-500 text-sm flex flex-col items-center gap-2 bg-white rounded-xl border border-slate-200">
             <Newspaper className="w-6 h-6 text-slate-300" />
-            {newsLoading ? "Loading latest news…" : "No recent news available."}
+            {intel.loading ? "Loading latest news…" : "No recent news available."}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -404,7 +428,7 @@ export default function Home() {
               <ArticleCard key={item.url || idx} article={item} />
             ))}
           </div>
-        )}
+        ))}
         {news.length>shown&&<button className="block mx-auto my-6 rounded-lg border px-5 py-2 bg-white text-sm" onClick={()=>show(shown+8)}>More headlines</button>}
       </div>
     </div>

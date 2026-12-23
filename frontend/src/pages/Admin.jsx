@@ -989,7 +989,7 @@ const EMPTY_FORM = {
   status: "announced", deal_type: "acquisition",
   round_type: "", stake_percentage: "",
   acquirer_country: "", target_country: "",
-  announced_date: new Date().toISOString().slice(0, 10),
+  announced_date: "",
   description: "", rationale: "", source_url: "",
 };
 
@@ -1082,7 +1082,7 @@ function MAAdmin({ authHeaders }) {
       stake_percentage:d.stake_percentage ?? "",
       acquirer_country:d.acquirer_country ?? "",
       target_country:  d.target_country  ?? "",
-      announced_date:  d.announced_date  ?? new Date().toISOString().slice(0, 10),
+      announced_date:  d.announced_date ?? "",
       description:     d.description     ?? "",
       rationale:       d.rationale       ?? "",
       source_url:      d.source_url      ?? "",
@@ -1437,8 +1437,8 @@ function MAAdmin({ authHeaders }) {
                     className="bg-white border-slate-200 text-slate-900 h-8 text-sm" />
                 </div>
                 <div>
-                  <Label className="text-slate-600 text-xs">Announced Date</Label>
-                  <Input type="date" value={form.announced_date} onChange={e => f("announced_date", e.target.value)}
+                  <Label className="text-slate-600 text-xs">Announced Date (required)</Label>
+                  <Input type="date" required value={form.announced_date} onChange={e => f("announced_date", e.target.value)}
                     className="bg-white border-slate-200 text-slate-900 h-8 text-sm" />
                 </div>
               </div>
