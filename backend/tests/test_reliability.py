@@ -139,3 +139,28 @@ def test_usage_logged_without_content(monkeypatch, caplog):
         asyncio.run(ai.generate("summary", ai.MODEL, 300, [{"content": "private article"}]))
     assert "input_tokens=42 output_tokens=7" in caplog.text
     assert "private" not in caplog.text
+
+
+def test_product_pages(api):
+    base, deals = api
+    url = base + "/api/products/page"
+    deals.database.products.insert_many([
+        dict(id=str(i), name=f"Model [{i}]", manufacturer="Alpha" if i % 2 else "Beta",
+             category="Air", product_type="Test", specifications={}, materials=[], status="active")
+        for i in range(501)
+    ])
+    ids = []
+    for offset in (0, 250, 500):
+        response = requests.get(url, params={"offset": offset, "limit": 250}, timeout=5)
+        response.raise_for_status()
+        page = response.json()
+        assert page["total"] == 501
+        ids.extend(item["id"] for item in page["items"])
+    assert ids == [str(i) for i in range(501)]
+    params = {"manufacturer": "Beta", "category": "Air", "q": "model [500]"}
+    match = requests.get(url, params=params, timeout=5).json()
+    assert match["total"] == 1 and match["items"][0]["id"] == "500"
+    params["category"] = "Land"
+    assert requests.get(url, params=params, timeout=5).json() == {"total": 0, "items": []}
+    assert requests.get(url, params={"limit": 251}, timeout=5).status_code == 422
+    assert isinstance(requests.get(base + "/api/products", timeout=5).json(), list)

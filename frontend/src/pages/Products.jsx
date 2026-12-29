@@ -1,8 +1,9 @@
+import { loadProducts } from "@/lib/productPages";
 import {briefs,catalogue,canonical,matches} from "@/lib/systemBriefs";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
-import axios from "axios";
+
 import { API } from "@/App";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -621,17 +622,20 @@ const goToCompanyProfile = (e, manufacturer) => {
   };
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchProducts = async () => {
       try {
-        const response = await axios.get(`${API}/products`);
-        setProducts(featuredFirst(groupModels(catalogue(response.data))));
+        const rows = await loadProducts(API, controller.signal);
+        setProducts(featuredFirst(groupModels(catalogue(rows))));
       } catch (error) {
+        if (controller.signal.aborted) return;
         setUnavailable(true);setProducts(featuredFirst(groupModels(catalogue([]))));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     fetchProducts();
+    return () => controller.abort();
   }, []);
 
   useEffect(()=>{

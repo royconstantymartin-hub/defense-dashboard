@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import Query, FastAPI, APIRouter, HTTPException, Depends, status
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
@@ -1100,6 +1100,28 @@ async def delete_regulation(regulation_id: str, current_user: dict = Depends(get
     return {"status": "deleted"}
 
 # ============= PRODUCTS ROUTES =============
+
+class ProductPage(BaseModel):
+    items: List[Product]
+    total: int
+
+
+@api_router.get("/products/page", response_model=ProductPage)
+async def product_page(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=250),
+                       category: Optional[str] = None, manufacturer: Optional[str] = None,
+                       q: str = Query("", max_length=120)):
+    filters = {}
+    if category:
+        filters["category"] = category
+    if manufacturer:
+        filters["manufacturer"] = manufacturer
+    if q.strip():
+        filters["$or"] = [{field: {"$regex": re.escape(q.strip()), "$options": "i"}}
+                          for field in ("name", "manufacturer", "product_type")]
+    cursor = db.products.find(filters, {"_id": 0}).sort("_id", 1).skip(offset).limit(limit)
+    items, total = await asyncio.gather(cursor.to_list(limit), db.products.count_documents(filters))
+    return {"items": items, "total": total}
+
 
 @api_router.get("/products", response_model=List[Product])
 async def get_products(category: Optional[str] = None, manufacturer: Optional[str] = None):

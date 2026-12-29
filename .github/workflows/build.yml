@@ -36,7 +36,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=2048
       - run: node --test tests/dealHistory.test.mjs
         name: Historical pagination and identity regression tests
-      - run: npm test -- --watchAll=false --runInBand Home.test.jsx
+      - run: npm test -- --watchAll=false --runInBand Home.test.jsx productPages.test.js
 
   backend-qa:
     name: Backend compile + M&A extraction golden set

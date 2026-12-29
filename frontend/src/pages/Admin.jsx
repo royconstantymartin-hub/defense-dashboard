@@ -1,3 +1,4 @@
+import { loadProducts } from "@/lib/productPages";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API, useAuth, useT } from "@/App";
@@ -2097,8 +2098,8 @@ function ProductsAdmin({ authHeaders }) {
   const [materialInput, setMaterialInput] = useState("");
 
   const fetchItems = async () => {
-    const res = await axios.get(`${API}/products`);
-    setItems(res.data);
+    try { setItems(await loadProducts(API)); }
+    catch { toast.error("Unable to load the complete catalogue. Please retry."); }
   };
 
   useEffect(() => { fetchItems(); }, []);

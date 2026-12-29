@@ -30,7 +30,7 @@ PUBLIC_READS = {"/api/spending-series/"+code for code in "ID IN JP KR SG AU DE F
     "/api/desk", "/api/quality", "/api/announcements", "/api/ma-activities",
     "/api/ma-activities/meta", "/api/ma-activities/historical", "/api/jv-programs",
     "/api/defense-players", "/api/stock-prices", "/api/expenditures",
-    "/api/regulations", "/api/products", "/api/contracts", "/api/country-profile",
+    "/api/regulations", "/api/products", "/api/products/page", "/api/contracts", "/api/country-profile",
     "/api/dashboard/stats", "/api/news", "/api/news/company",
 }
 

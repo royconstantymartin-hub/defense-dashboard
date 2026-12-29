@@ -1,3 +1,4 @@
+import { loadProducts } from "@/lib/productPages";
 import { catalogue, matches } from "@/lib/systemBriefs";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -335,7 +336,7 @@ export default function CompanyProfileSheet({ name, onClose }) {
     Promise.all([
       axios.get(`${API}/companies/${encodeURIComponent(name)}`),
       axios.get(`${API}/news/company?name=${encodeURIComponent(name)}&limit=5`).catch(() => ({ data: [] })),
-      axios.get(`${API}/products`).catch(() => ({ data: [] })),
+      loadProducts(API).catch(() => null),
     ])
       .then(([profileRes, newsRes, productsRes]) => {
         const profile = profileRes.data;
@@ -343,9 +344,9 @@ export default function CompanyProfileSheet({ name, onClose }) {
         setArticles(newsRes.data || []);
 
         // Count products for this manufacturer
-        const allProducts = productsRes.data || [];
+        const allProducts = productsRes || [];
         const count = catalogue(allProducts).filter(p=>matches(p,name)).length;
-        setProductCount(count);
+        setProductCount(productsRes ? count : null);
 
         // Fetch live stock price if company is public
         const ticker = profile?.profile?.ticker;
